@@ -3,7 +3,7 @@
   "short_name": "CartaScore",
   "id": "/",
   "scope": "./",
-  "description": "Anotador de partidas de cartas: Carioca, Continental, Truco y más",
+  "description": "Anotador de partidas de cartas: Carioca, Continental, Escoba y más",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#152f25",

@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="es" translate="no">
+<head>
 <meta charset="utf-8">
 <meta name="google" content="notranslate">
 <title>CartaScore</title>
@@ -13,13 +14,15 @@
 .splash-name strong{font-weight:700}
 
 /* ── BRAND HEADER (home) ── */
+.home-welcome{font-size:16px;line-height:1.5;color:var(--text);margin:8px 2px 18px}
+.mesa-join-link{display:block;margin:-2px auto 16px;font-size:14px}
 .brand-header{display:flex;align-items:center;justify-content:center;gap:7px;padding:10px 0 14px;opacity:.72}
-.brand-header .bh-symbol{font-size:15px;color:var(--green-acc)}
+.brand-header .bh-symbol{font-size:15px;color:var(--green-text)}
 .brand-header .bh-name{font-size:13px;letter-spacing:1.5px;color:var(--text);font-weight:300}
 .brand-header .bh-name strong{font-weight:700}
 </style>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdnjs.cloudflare.com https://www.googletagmanager.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://www.google-analytics.com; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://*.firebasedatabase.app https://www.google-analytics.com https://analytics.google.com https://region1.google-analytics.com https://www.googletagmanager.com; frame-ancestors 'none'; object-src 'none'; base-uri 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdnjs.cloudflare.com https://www.googletagmanager.com; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https://www.google-analytics.com; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://*.firebasedatabase.app https://www.google-analytics.com https://analytics.google.com https://region1.google-analytics.com https://www.googletagmanager.com; frame-ancestors 'none'; object-src 'none'; base-uri 'self'">
 <meta name="theme-color" content="#152f25">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -42,9 +45,11 @@
     s.onload=function(){ gtag('js',new Date()); gtag('config','G-EYZJ48R2RV',{send_page_view:true,anonymize_ip:true}); };
   };
 </script>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=DM+Sans:wght@400;500;600&display=swap">
+<link rel="preload" href="fonts/dm-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=DM+Sans:wght@400;500;600&display=swap');
+/* Fuentes alojadas en el propio sitio (sin peticiones a Google; el service worker las guarda para usar sin conexión) */
+@font-face{font-family:'DM Sans';font-style:normal;font-weight:400 700;font-display:swap;src:url(fonts/dm-sans-latin.woff2) format('woff2')}
+@font-face{font-family:'Playfair Display';font-style:normal;font-weight:700;font-display:swap;src:url(fonts/playfair-display-700-latin.woff2) format('woff2')}
 
 :root {
   --felt:      #1d4433;
@@ -56,10 +61,16 @@
   --surface:   #ffffff;
   --border:    #e5e0d8;
   --text:      #1c2820;
-  --muted:     #6b7b72;
+  --muted:     #5e6e66;
   --red:       #c0392b;
   --red-lt:    #fce8e6;
-  --green-acc: #27805a;
+  --green-acc: #1f6b4a;
+  --green-text:#1f6b4a;   /* verde para texto y bordes (en oscuro es más claro que el de los rellenos) */
+  --red-text:  #b0342a;
+  --gold-text: #8a5e0e;   /* dorado legible sobre fondos claros */
+  --surface-2: #f2eee7;
+  --nav-idle:  rgba(255,255,255,.62);
+  --focus-ring:#1f6b4a;
   --green-lt:  #e8f5ee;
 
   --nav-h:    60px;
@@ -79,6 +90,12 @@
     --border:  #2a3f32;
     --text:    #e8f0eb;
     --muted:   #8aa596;
+    --green-acc:#27805a;
+    --green-text:#4fb384;
+    --red-text:#ff7a6b;
+    --gold-text:#e6b84a;
+    --surface-2:#22392c;
+    --focus-ring:#4fb384;
     --felt:    #0d2418;
     --felt-dark:#081910;
     --red-lt:  #2a1210;
@@ -93,6 +110,12 @@
   --border:  #2a3f32;
   --text:    #e8f0eb;
   --muted:   #8aa596;
+  --green-acc:#27805a;
+  --green-text:#4fb384;
+  --red-text:#ff7a6b;
+  --gold-text:#e6b84a;
+  --surface-2:#22392c;
+  --focus-ring:#4fb384;
   --felt:    #0d2418;
   --felt-dark:#081910;
   --red-lt:  #2a1210;
@@ -154,16 +177,27 @@ body{
 }
 .hdr-btn:hover{background:rgba(255,255,255,.1)}
 
+/* ── BARRA DE ACCIÓN (partida) ── */
+.action-bar{position:fixed;left:50%;transform:translateX(-50%);bottom:var(--nav-h);width:100%;max-width:430px;padding:10px 14px;background:linear-gradient(to top,var(--bg) 70%,transparent);z-index:150}
+.content.has-action{padding-bottom:calc(var(--nav-h) + 88px)}
+
+/* ── FOCO DE TECLADO ── */
+:focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px}
+.app-hdr :focus-visible,.bot-nav :focus-visible,.combo-hero :focus-visible,.game-banner:focus-visible{outline-color:var(--gold-lt)}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+h2.card-label{margin-top:0}
+h2.sec-hdr-title{margin:0}
+
 /* ── MESA COMPARTIDA ── */
-.mesa-pill{display:flex;align-items:center;gap:6px;width:100%;margin-bottom:10px;padding:8px 12px;border-radius:10px;border:1.5px solid var(--green-acc);background:transparent;color:var(--green-acc);font:600 13px var(--ff-ui);cursor:pointer;text-align:left}
-.mesa-pill.pending{border-color:var(--gold);color:var(--gold)}
+.mesa-pill{display:flex;align-items:center;gap:6px;width:100%;margin-bottom:10px;padding:8px 12px;border-radius:10px;border:1.5px solid var(--green-text);background:transparent;color:var(--green-text);font:600 13px var(--ff-ui);cursor:pointer;text-align:left}
+.mesa-pill.pending{border-color:var(--gold-text);color:var(--gold-text)}
 .mesa-p{font-size:14px;line-height:1.55;color:var(--text);margin-bottom:10px}
-.mesa-warn{color:var(--red);font-size:13px}
+.mesa-warn{color:var(--red-text);font-size:13px}
 .mesa-qr{width:min(64vw,240px);margin:6px auto 12px;background:#fff;border-radius:12px;padding:6px}
 .mesa-qr svg{display:block;width:100%;height:auto}
-.mesa-code-lbl{text-align:center;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.7px;color:var(--muted)}
+.mesa-code-lbl{text-align:center;font-size:13px;font-weight:500;color:var(--muted)}
 .mesa-code{text-align:center;font:700 34px/1.2 ui-monospace,Menlo,Consolas,monospace;letter-spacing:6px;color:var(--text);margin:2px 0 6px;cursor:pointer}
-.mesa-stop{margin-top:12px;background:transparent;color:var(--red);border:none;font-size:14px}
+.mesa-stop{margin-top:12px;background:transparent;color:var(--red-text);border:none;font-size:14px}
 .mesa-inp{flex:1;text-transform:uppercase;letter-spacing:3px;font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:700}
 .mesa-recent{display:flex;flex-direction:column;align-items:flex-start;width:100%;padding:10px 12px;margin-bottom:6px;border-radius:10px;border:1px solid var(--border);background:var(--surface);color:var(--text);cursor:pointer;text-align:left;font-family:var(--ff-ui)}
 .mesa-recent-name{font-size:14px;font-weight:600}
@@ -173,10 +207,10 @@ body.mesa-open{overflow:hidden}
 .mesa-ov{min-height:100%;display:flex;flex-direction:column}
 .mesa-ov .content{padding-bottom:24px}
 .mesa-status{margin-bottom:10px;padding:8px 12px;border-radius:10px;background:var(--surface);box-shadow:var(--shadow);font-size:13px;font-weight:600;color:var(--text)}
-.mesa-status.st-live{color:var(--green-acc)}
-.mesa-status.st-wait{color:var(--gold)}
+.mesa-status.st-live{color:var(--green-text)}
+.mesa-status.st-wait{color:var(--gold-text)}
 .mesa-ov .editable-cell{cursor:default}
-.mesa-install{display:block;margin:-4px 0 10px;font-size:12px;color:var(--green-acc);text-decoration:none;text-align:center}
+.mesa-install{display:block;margin:-4px 0 10px;font-size:12px;color:var(--green-text);text-decoration:none;text-align:center}
 .mesa-ov .toggle{cursor:default}
 
 /* ── CONTENT ── */
@@ -202,14 +236,15 @@ body.mesa-open{overflow:hidden}
 .nav-item{
   flex:1;
   display:flex;flex-direction:column;align-items:center;gap:2px;
-  color:rgba(255,255,255,.45);
+  color:var(--nav-idle);
   cursor:pointer;
-  font-size:10px;font-weight:500;text-transform:uppercase;letter-spacing:.4px;
+  font-size:11px;font-weight:500;letter-spacing:.2px;
+  background:none;border:none;font-family:var(--ff-ui);
   padding:6px 4px;
   transition:color .15s;
   user-select:none;
 }
-.nav-item.active{color:var(--gold)}
+.nav-item.active{color:var(--gold-lt)}
 .nav-icon{font-size:21px;line-height:1;position:relative}
 .nav-dot{
   position:absolute;top:-2px;right:-4px;
@@ -227,8 +262,8 @@ body.mesa-open{overflow:hidden}
   margin-bottom:12px;
 }
 .card-label{
-  font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.7px;
-  color:var(--muted);margin-bottom:12px;
+  font-size:14px;font-weight:600;
+  color:var(--text);margin-bottom:12px;
 }
 
 /* ── BUTTONS ── */
@@ -247,17 +282,17 @@ body.mesa-open{overflow:hidden}
 .btn-primary:active{background:#1f6647}
 .btn-gold{background:var(--gold);color:#fff}
 .btn-gold:active{filter:brightness(.92)}
-.btn-ghost{background:transparent;color:var(--green-acc);border:1.5px solid var(--green-acc)}
+.btn-ghost{background:transparent;color:var(--green-text);border:1.5px solid var(--green-text)}
 .btn-danger{background:var(--red);color:#fff}
 .btn-danger:active{filter:brightness(.9)}
-.btn-muted{background:var(--border);color:var(--text)}
+.btn-muted{background:var(--border);color:var(--text);font-weight:500}
 .btn-block{width:100%;justify-content:center}
 .btn-sm{padding:8px 14px;font-size:13px;border-radius:8px}
 .btn:disabled{opacity:.45;cursor:not-allowed}
 
 /* ── INPUTS ── */
 .field{margin-bottom:14px}
-.field-label{display:block;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);margin-bottom:6px}
+.field-label{display:block;font-size:14px;font-weight:600;color:var(--text);margin-bottom:6px}
 .inp{
   width:100%;
   padding:12px 14px;
@@ -302,7 +337,7 @@ body.mesa-open{overflow:hidden}
 .av{
   width:36px;height:36px;border-radius:50%;
   display:flex;align-items:center;justify-content:center;
-  color:#fff;font-weight:700;font-size:14px;
+  color:#fff;font-weight:600;font-size:14px;
   flex-shrink:0;
 }
 .av-sm{width:28px;height:28px;font-size:12px}
@@ -337,7 +372,7 @@ body.mesa-open{overflow:hidden}
 .gt-icon{font-size:30px}
 .gt-name{font-size:16px;font-weight:600}
 .gt-desc{font-size:12px;color:var(--muted);margin-top:2px}
-.gt-check{font-size:20px;color:var(--green-acc)}
+.gt-check{font-size:20px;color:var(--green-text)}
 .gt-right{display:flex;align-items:center;gap:8px;margin-left:auto;flex-shrink:0}
 .gt-info-btn{
   display:flex;align-items:center;justify-content:center;
@@ -348,11 +383,11 @@ body.mesa-open{overflow:hidden}
   transition:background .12s,border-color .12s,color .12s;
   -webkit-tap-highlight-color:transparent;
 }
-.gt-info-btn:active{background:var(--green-lt);color:var(--green-acc);border-color:var(--green-acc)}
+.gt-info-btn:active{background:var(--green-lt);color:var(--green-text);border-color:var(--green-acc)}
 /* ── RULES MODAL ── */
 .rules-body{max-height:55vh;overflow-y:auto;padding-right:2px;margin-bottom:4px}
 .rules-intro{font-size:13px;color:var(--text);line-height:1.65;margin-bottom:16px;padding:10px 12px;background:var(--bg);border-radius:10px}
-.rules-section-title{font-size:11px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:var(--muted);margin:14px 0 8px}
+.rules-section-title{font-size:14px;font-weight:600;color:var(--text);margin:14px 0 8px}
 .rules-combo-row{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--border);font-size:14px}
 .rules-combo-row:last-child{border-bottom:none}
 .rules-num{font-size:12px;font-weight:700;color:var(--muted);min-width:18px;text-align:center}
@@ -392,7 +427,7 @@ body.mesa-open{overflow:hidden}
 }
 .pip-done{background:var(--green-acc);color:#fff;border-color:var(--green-acc)}
 .pip-open{background:var(--surface);color:var(--muted);border-color:var(--border)}
-.pip-current{background:var(--gold);color:#fff;border-color:var(--gold)}
+.pip-current{background:var(--gold);color:var(--felt-dark);border-color:var(--gold)}
 
 /* ── ROUND COMBO HIGHLIGHT ── */
 .combo-hero{
@@ -444,9 +479,9 @@ body.mesa-open{overflow:hidden}
   min-width:52px;text-align:right;
   color:var(--text);
 }
-.score-val.zero{color:var(--green-acc)}
+.score-val.zero{color:var(--green-text)}
 .score-delta{
-  font-size:12px;font-weight:600;color:var(--red);
+  font-size:12px;font-weight:500;color:var(--red-text);
   min-width:28px;text-align:right;
   font-variant-numeric:tabular-nums;
 }
@@ -466,6 +501,7 @@ body.mesa-open{overflow:hidden}
   flex-shrink:0;
 }
 .crown-btn.on{background:var(--gold);border-color:var(--gold)}
+.crown-btn:not(.on){filter:grayscale(1);opacity:.55}
 .score-inp{
   width:72px;
   padding:10px 6px;
@@ -473,13 +509,12 @@ body.mesa-open{overflow:hidden}
   border-radius:8px;
   font-family:var(--ff-ui);font-size:20px;font-weight:700;
   text-align:center;
-  color:var(--red);
-  background:var(--red-lt);
-  outline:none;
+  color:var(--text);
+  background:var(--surface);
   -moz-appearance:textfield;
   transition:border .12s;
 }
-.score-inp:focus{border-color:var(--red)}
+.score-inp:focus{border-color:var(--green-text)}
 .score-inp::-webkit-inner-spin-button,
 .score-inp::-webkit-outer-spin-button{-webkit-appearance:none}
 .score-zero{
@@ -487,14 +522,14 @@ body.mesa-open{overflow:hidden}
   padding:10px 6px;
   text-align:center;
   font-size:20px;font-weight:700;
-  color:var(--green-acc);
+  color:var(--green-text);
   background:var(--green-lt);
   border-radius:8px;
 }
 
 /* ── CHIP KEYBOARD ── */
 .mode-toggle{display:flex;gap:2px;background:var(--border);border-radius:8px;padding:2px;flex-shrink:0}
-.mode-btn{border:none;background:transparent;padding:4px 11px;border-radius:6px;font-size:13px;font-weight:500;cursor:pointer;color:var(--muted);font-family:var(--ff-ui);transition:all .15s}
+.mode-btn{border:none;background:transparent;padding:4px 11px;border-radius:6px;font-size:13px;font-weight:500;cursor:pointer;color:var(--text);font-family:var(--ff-ui);transition:all .15s}
 .mode-btn.on{background:var(--surface);color:var(--text);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.12)}
 .chip-player-hdr{display:flex;align-items:center;gap:10px;padding:6px 0 14px}
 .chip-total-badge{margin-left:auto;font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--text)}
@@ -516,10 +551,10 @@ body.mesa-open{overflow:hidden}
 .chip-add-zone:active{opacity:.7}
 .chip-card-label{font-size:15px;font-weight:700;color:var(--text);line-height:1}
 .chip-card-pts{font-size:10px;color:var(--muted);margin-top:2px;line-height:1}
-.chip-card-count-inline{font-size:11px;font-weight:700;color:var(--gold);margin-top:2px;line-height:1}
+.chip-card-count-inline{font-size:11px;font-weight:700;color:var(--gold-text);margin-top:2px;line-height:1}
 .chip-remove-zone{
   width:100%;text-align:center;padding:5px 0 4px;
-  font-size:12px;font-weight:700;color:var(--red);
+  font-size:12px;font-weight:700;color:var(--red-text);
   background:var(--red-lt);
   border:none;border-top:1px solid var(--border);cursor:pointer;line-height:1;
   font-family:var(--ff-ui);-webkit-tap-highlight-color:transparent;
@@ -569,12 +604,12 @@ body.mesa-open{overflow:hidden}
 .tabs{display:flex;border-bottom:2px solid var(--border);margin-bottom:16px}
 .tab{
   flex:1;padding:10px;text-align:center;
-  font-size:13px;font-weight:600;color:var(--muted);
+  font-size:13px;font-weight:500;color:var(--muted);
   cursor:pointer;
   border-bottom:2px solid transparent;margin-bottom:-2px;
   transition:all .12s;
 }
-.tab.on{color:var(--green-acc);border-bottom-color:var(--green-acc)}
+.tab.on{color:var(--green-text);border-bottom-color:var(--green-text);font-weight:600}
 
 /* ── LIBRE COMBO TABLE ── */
 .libre-tbl{width:100%;border-collapse:collapse}
@@ -599,14 +634,14 @@ body.mesa-open{overflow:hidden}
 .round-tbl th.lft{text-align:left}
 .round-tbl td{padding:7px 6px;border-top:1px solid var(--border);text-align:center}
 .round-tbl td.lft{text-align:left}
-.round-tbl td.win{color:var(--green-acc);font-weight:600}
+.round-tbl td.win{color:var(--green-text);font-weight:600}
 .round-tbl td.editable-cell{cursor:pointer;position:relative}
 .round-tbl td.editable-cell:active{background:var(--bg)}
 .round-tbl td.editable-cell::after{content:'';position:absolute;inset:0;border-radius:4px;transition:background .1s}
 .round-tbl td.editable-cell:active::after{background:rgba(0,0,0,.06)}
 .round-tbl tr.tot-row td{font-weight:700;border-top:2px solid var(--border);background:var(--bg)}
 .round-tbl tr.join-row td{background:color-mix(in srgb,var(--gold) 7%,var(--surface));border-top:1px dashed color-mix(in srgb,var(--gold) 40%,transparent);border-bottom:none;padding:4px 6px;font-size:10px;color:var(--muted)}
-.round-tbl tr.join-row td.lft{font-weight:700;color:var(--gold);letter-spacing:.02em}
+.round-tbl tr.join-row td.lft{font-weight:700;color:var(--gold-text);letter-spacing:.02em}
 .round-tbl td.pre-join{color:var(--muted);opacity:.4}
 .rnd-short{font-family:var(--ff-display);font-size:11px;color:var(--muted);margin-left:4px}
 
@@ -630,7 +665,7 @@ body.mesa-open{overflow:hidden}
   transition:background .12s;
 }
 .icon-btn:hover{background:var(--bg)}
-.icon-btn.del{border-color:var(--red);color:var(--red)}
+.icon-btn.del{border-color:var(--red-text);color:var(--red-text)}
 
 /* ── HISTORY ITEMS ── */
 .hist-item{
@@ -651,7 +686,7 @@ body.mesa-open{overflow:hidden}
   text-transform:uppercase;letter-spacing:.4px;
 }
 .hist-date{font-size:12px;color:var(--muted)}
-.hist-winner{font-size:16px;font-weight:600;margin-bottom:6px}
+.hist-winner{font-size:16px;font-weight:500;margin-bottom:6px}
 .hist-meta{display:flex;align-items:center;justify-content:space-between}
 .av-row{display:flex;gap:4px}
 .hist-rnds{font-size:12px;color:var(--muted)}
@@ -667,7 +702,7 @@ body.mesa-open{overflow:hidden}
   box-shadow:var(--shadow-md);
 }
 .banner-body{flex:1}
-.banner-lbl{font-size:11px;color:rgba(255,255,255,.6);font-weight:600;text-transform:uppercase;letter-spacing:.8px;margin-bottom:2px}
+.banner-lbl{font-size:12px;color:rgba(255,255,255,.75);font-weight:500;margin-bottom:2px}
 .banner-title{font-family:var(--ff-display);font-size:19px;color:#fff;line-height:1.1;margin-bottom:2px}
 .banner-meta{font-size:12px;color:rgba(255,255,255,.65)}
 .banner-arrow{font-size:22px;color:rgba(255,255,255,.5)}
@@ -679,8 +714,8 @@ body.mesa-open{overflow:hidden}
 
 /* ── SECTION HEADER ── */
 .sec-hdr{display:flex;align-items:center;justify-content:space-between;margin:16px 0 8px}
-.sec-hdr-title{font-size:13px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
-.link-btn{background:none;border:none;color:var(--green-acc);font-size:13px;font-weight:600;cursor:pointer;font-family:var(--ff-ui)}
+.sec-hdr-title{font-size:15px;font-weight:600;color:var(--text)}
+.link-btn{background:none;border:none;color:var(--green-text);font-size:13px;font-weight:600;cursor:pointer;font-family:var(--ff-ui);min-height:32px;padding:6px 2px}
 
 /* ── FAB ── */
 .fab{
@@ -709,7 +744,7 @@ body.mesa-open{overflow:hidden}
 .steps{display:flex;gap:6px;justify-content:center;margin-bottom:4px}
 .step-dot{width:28px;height:4px;border-radius:2px;background:var(--border);transition:background .2s}
 .step-dot.on{background:var(--green-acc)}
-.step-current-label{text-align:center;font-size:11px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;color:var(--green-acc);margin-bottom:14px}
+.step-current-label{text-align:center;font-size:13px;font-weight:500;color:var(--muted);margin-bottom:8px}
 
 /* ── ROUNDS PILL TRACK ── */
 .round-pills{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
@@ -724,8 +759,8 @@ body.mesa-open{overflow:hidden}
 
 /* ── STATUS BADGES ── */
 .status-badge{display:inline-flex;align-items:center;gap:3px;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:600;letter-spacing:.3px;flex-shrink:0}
-.status-badge.finished{background:var(--green-lt);color:var(--green-acc)}
-.status-badge.paused{background:#fff3e0;color:#c75000}
+.status-badge.finished{background:var(--green-lt);color:var(--green-text)}
+.status-badge.paused{background:#fff3e0;color:#a14100}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .status-badge.paused{background:#2a1200;color:#ff8c42}}
 :root[data-theme="dark"] .status-badge.paused{background:#2a1200;color:#ff8c42}
 
@@ -756,7 +791,7 @@ body.mesa-open{overflow:hidden}
   transition:background .1s;
 }
 .gm-item:hover{background:var(--bg)}
-.gm-item.danger{color:var(--red)}
+.gm-item.danger{color:var(--red-text)}
 
 /* ── CONFIRM DIALOG ── */
 .confirm-modal{padding:24px}
@@ -912,7 +947,7 @@ textarea{vertical-align:top} /* evita hueco bajo textarea en modo estándar */
 @keyframes popIn{from{opacity:0;transform:scale(.85)}to{opacity:1;transform:scale(1)}}
 .winner-trophy{font-size:64px;line-height:1;margin-bottom:8px;display:block;animation:bounce 1s ease infinite alternate}
 @keyframes bounce{from{transform:translateY(0)}to{transform:translateY(-8px)}}
-.winner-label{font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);margin-bottom:6px}
+.winner-label{font-size:14px;font-weight:600;color:var(--muted);margin-bottom:6px}
 .winner-name{font-family:var(--ff-display);font-size:28px;font-weight:700;color:var(--text);margin-bottom:4px}
 .winner-score{font-size:15px;color:var(--muted);margin-bottom:24px}
 .winner-scores{margin-bottom:24px;text-align:left}
@@ -929,6 +964,8 @@ textarea{vertical-align:top} /* evita hueco bajo textarea en modo estándar */
 .winner-score-val{font-size:17px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--text)}
 .winner-actions{display:flex;gap:10px}
 </style>
+</head>
+<body>
 
 
 <div id="splash"><div class="splash-inner"><span class="splash-symbol">🎴</span><div class="splash-name"><strong>Carta</strong>Score</div></div></div>
@@ -1006,12 +1043,12 @@ textarea{vertical-align:top} /* evita hueco bajo textarea en modo estándar */
       <p class="modal-hint">{{ t('mesa_ver_ayuda') }}</p>
       <form @submit.prevent="mesaJoinGo()" style="display:flex;gap:8px">
         <input class="inp mesa-inp" v-model="mesaJoin.code" @input="mesaJoin.err=''" maxlength="64" autocomplete="off" autocapitalize="characters" spellcheck="false"
-          :aria-label="t('mesa_codigo')" placeholder="K7P2Q9" enterkeyhint="go">
+          :aria-label="t('mesa_codigo')" :placeholder="t('mesa_placeholder')" enterkeyhint="go">
         <button class="btn btn-primary" type="submit">{{ t('mesa_ver_btn') }}</button>
       </form>
       <p v-if="mesaJoin.err" class="mesa-p mesa-warn" role="alert">{{ mesaJoin.err }}</p>
       <template v-if="mesaRecent.length">
-        <div class="card-label" style="margin:20px 0 8px">{{ t('mesa_recientes') }}</div>
+        <h2 class="card-label" style="margin:20px 0 8px">{{ t('mesa_recientes') }}</h2>
         <button v-for="r in mesaRecent" :key="r.c" class="mesa-recent" @click="mesaJoinGo(r.c)">
           <span class="mesa-recent-name">{{ r.n }}</span>
           <span class="mesa-recent-meta">{{ r.c }} · {{ mesaAgo(r.t) }}</span>
@@ -1118,7 +1155,7 @@ textarea{vertical-align:top} /* evita hueco bajo textarea en modo estándar */
         </div>
 
         <!-- Orden en mesa (drag) -->
-        <div class="card-label" style="margin-bottom:4px">{{ t('posicion_en_la_mesa') }}</div>
+        <h2 class="card-label" style="margin-bottom:4px">{{ t('posicion_en_la_mesa') }}</h2>
         <p class="modal-hint" style="margin:0 0 8px">{{ t('arrastra_para_ubicarlo_segun_el') }}</p>
         <div class="dealer-order-list">
           <div v-for="(pid,i) in addPlayerModal.pIds" :key="pid"
@@ -1132,7 +1169,7 @@ textarea{vertical-align:top} /* evita hueco bajo textarea en modo estándar */
             <span class="dealer-order-num">{{i+1}}°</span>
             <div class="av av-sm" :style="{background:pColor(pid)}">{{ini(pName(pid))}}</div>
             <span style="font-size:14px;font-weight:600;color:var(--text);flex:1">{{pName(pid)}}</span>
-            <span v-if="pid===addPlayerModal.pid" style="font-size:11px;font-weight:700;color:var(--gold)">{{ t('nuevo') }}</span>
+            <span v-if="pid===addPlayerModal.pid" style="font-size:11px;font-weight:700;color:var(--gold-text)">{{ t('nuevo') }}</span>
             <span v-if="retiredSet.has(pid)" style="font-size:11px;color:var(--muted)">{{ t('retirado') }}</span>
           </div>
         </div>
@@ -1162,7 +1199,7 @@ textarea{vertical-align:top} /* evita hueco bajo textarea en modo estándar */
         <div v-for="(p, idx) in winnerModalPlayers" :key="p.id"
           class="winner-score-row" :class="{first: p.id===winnerModal.winner}">
           <span class="winner-rank">{{ idx===0 ? '🥇' : idx===1 ? '🥈' : idx===2 ? '🥉' : (idx+1)+'°' }}</span>
-          <span class="winner-score-name" :style="{color: p.color}">{{ p.name }}</span>
+          <span class="av av-sm" :style="{background:p.color,flexShrink:0}" aria-hidden="true">{{ini(p.name)}}</span><span class="winner-score-name">{{ p.name }}</span>
           <span class="winner-score-val">
             <template v-if="winnerModal.scoringDir==='lives'">{{p.id===winnerModal.winner?'❤️':'💀'}}</template>
             <template v-else>{{ winnerModal.final[p.id] }}</template>
@@ -1233,7 +1270,7 @@ textarea{vertical-align:top} /* evita hueco bajo textarea en modo estándar */
         <div class="step-dot" :class="{on:setup.step>=3}"></div>
       </div>
       <div class="step-current-label">
-        {{setup.step===2&&setupIsTruco?t('equipos'):['',t('tipo_de_juego'),t('jugadores'),t('configuracion')][setup.step]}}
+        {{ t('paso_a_de_b',{a:setup.step,b:3}) }}
       </div>
 
       <!-- Step 1: game type -->
@@ -1241,7 +1278,7 @@ textarea{vertical-align:top} /* evita hueco bajo textarea en modo estándar */
         <h2 class="modal-title">{{ t('tipo_de_juego') }}</h2>
         <p class="modal-hint">{{ t('que_modalidad_van_a_jugar') }}</p>
         <div v-for="gt in gameTypes" :key="gt.id"
-          class="gt-card" :class="{sel:setup.gameTypeId===gt.id}"
+          class="gt-card" v-activate :aria-pressed="setup.gameTypeId===gt.id" :class="{sel:setup.gameTypeId===gt.id}"
           @click="setup.gameTypeId=gt.id;onSetupGameTypeChange();setupNext()">
           <span class="gt-icon">{{gt.icon}}</span>
           <div style="flex:1;min-width:0">
@@ -1288,7 +1325,7 @@ textarea{vertical-align:top} /* evita hueco bajo textarea en modo estándar */
           </div>
           <div class="player-chips" v-else>
             <div v-for="p in playersSortedByUse" :key="p.id"
-              class="player-chip" :class="{sel:setup.pIds.includes(p.id)}"
+              class="player-chip" v-activate :aria-pressed="setup.pIds.includes(p.id)" :class="{sel:setup.pIds.includes(p.id)}"
               @click="toggleSetupPlayer(p.id)"
               role="checkbox" :aria-checked="setup.pIds.includes(p.id)">
               <div class="av av-sm" :style="{background:p.color}">{{ini(p.name)}}</div>
@@ -1297,7 +1334,7 @@ textarea{vertical-align:top} /* evita hueco bajo textarea en modo estándar */
           </div>
           <!-- Orden de reparto -->
           <div v-if="setup.pIds.length>=2" style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border)">
-            <div class="card-label" style="margin-bottom:4px">{{ t('orden_de_reparto') }}</div>
+            <h2 class="card-label" style="margin-bottom:4px">{{ t('orden_de_reparto') }}</h2>
             <p class="modal-hint" style="margin:0 0 8px">{{ t('el_1_reparte_en_la') }}</p>
             <div class="dealer-order-list">
               <div v-for="(pid,i) in setup.pIds" :key="pid"
@@ -1316,7 +1353,7 @@ textarea{vertical-align:top} /* evita hueco bajo textarea en modo estándar */
                 <span class="dealer-order-num">{{i+1}}°</span>
                 <div class="av av-sm" :style="{background:pColor(pid)}">{{ini(pName(pid))}}</div>
                 <span style="font-size:14px;font-weight:600;color:var(--text);flex:1">{{pName(pid)}}</span>
-                <span v-if="i===0" style="font-size:11px;font-weight:700;color:var(--gold)">{{ t('primera_mano') }}</span>
+                <span v-if="i===0" style="font-size:11px;font-weight:700;color:var(--gold-text)">{{ t('primera_mano') }}</span>
               </div>
             </div>
           </div>
@@ -1342,7 +1379,7 @@ textarea{vertical-align:top} /* evita hueco bajo textarea en modo estándar */
             class="combo-sel-item"
             @click="toggleSetupCombo(c.id)">
             <div class="check-box" :class="{on:setup.cIds.includes(c.id)}">{{setup.cIds.includes(c.id)?'✓':''}}</div>
-            <span class="pip pip-done" style="font-size:10px;padding:2px 7px">{{i+1}}</span>
+            <span class="pip pip-done" style="font-size:11px;padding:2px 7px">{{i+1}}</span>
             <span style="flex:1;font-size:14px">{{c.name}}</span>
           </div>
         </template>
@@ -1359,7 +1396,7 @@ textarea{vertical-align:top} /* evita hueco bajo textarea en modo estándar */
             class="combo-sel-item"
             @click="toggleSetupCombo(c.id)">
             <div class="check-box" :class="{on:setup.cIds.includes(c.id)}">{{setup.cIds.includes(c.id)?'✓':''}}</div>
-            <span class="pip pip-done" style="font-size:10px;padding:2px 7px">{{i+1}}</span>
+            <span class="pip pip-done" style="font-size:11px;padding:2px 7px">{{i+1}}</span>
             <span style="flex:1;font-size:14px">{{c.name}}</span>
           </div>
         </template>
@@ -1381,7 +1418,7 @@ textarea{vertical-align:top} /* evita hueco bajo textarea en modo estándar */
               class="combo-sel-item"
               @click="toggleSetupCombo(c.id)">
               <div class="check-box" :class="{on:setup.cIds.includes(c.id)}">{{setup.cIds.includes(c.id)?'✓':''}}</div>
-              <span class="pip pip-done" style="font-size:10px;padding:2px 7px">{{c.short}}</span>
+              <span class="pip pip-done" style="font-size:11px;padding:2px 7px">{{c.short}}</span>
               <span style="flex:1;font-size:14px">{{c.name}}</span>
             </div>
           </div>
@@ -1559,7 +1596,7 @@ textarea{vertical-align:top} /* evita hueco bajo textarea en modo estándar */
           <div class="rules-section-title">{{ t('rondas') }}</div>
           <div v-for="(c,i) in activeCariocaCombos" :key="c.id" class="rules-combo-row">
             <span class="rules-num">{{i+1}}</span>
-            <span class="pip pip-done" style="font-size:10px;padding:2px 7px;flex-shrink:0">{{c.short}}</span>
+            <span class="pip pip-done" style="font-size:11px;padding:2px 7px;flex-shrink:0">{{c.short}}</span>
             <span>{{c.name}}</span>
           </div>
           <div class="rules-section-title">{{ t('puntaje') }}</div>
@@ -1577,7 +1614,7 @@ textarea{vertical-align:top} /* evita hueco bajo textarea en modo estándar */
           <div class="rules-section-title">{{ t('rondas') }}</div>
           <div v-for="(c,i) in activeContinentalCombos" :key="c.id" class="rules-combo-row">
             <span class="rules-num">{{i+1}}</span>
-            <span class="pip pip-done" style="font-size:10px;padding:2px 7px;flex-shrink:0">{{c.short}}</span>
+            <span class="pip pip-done" style="font-size:11px;padding:2px 7px;flex-shrink:0">{{c.short}}</span>
             <span>{{c.name}}</span>
           </div>
           <div class="rules-section-title">{{ t('puntaje') }}</div>
@@ -1598,7 +1635,7 @@ textarea{vertical-align:top} /* evita hueco bajo textarea en modo estándar */
           <div class="rules-section-title">{{ t('combinaciones_disponibles') }}</div>
           <div v-if="libreCombos.length===0" style="color:var(--muted);font-size:13px;padding:8px 0">{{ ' '+t('sin_combinaciones_configuradas_ve_a')+' ' }}</div>
           <div v-for="c in libreCombos" :key="c.id" class="rules-combo-row">
-            <span class="pip pip-done" style="font-size:10px;padding:2px 7px;flex-shrink:0">{{c.short}}</span>
+            <span class="pip pip-done" style="font-size:11px;padding:2px 7px;flex-shrink:0">{{c.short}}</span>
             <span>{{c.name}}</span>
           </div>
           <p class="rules-note" style="margin-top:12px">{{ ' '+t('las_combinaciones_disponibles_se_configuran')+' ' }}</p>
@@ -1690,8 +1727,8 @@ textarea{vertical-align:top} /* evita hueco bajo textarea en modo estándar */
               </tr>
               <!-- Fila: Total de la mano -->
               <tr style="border-top:2px solid var(--border);background:var(--green-lt)">
-                <td style="font-size:12px;font-weight:700;color:var(--green-acc);text-transform:uppercase;letter-spacing:.4px;padding:10px 6px">{{ t('total_mano') }}</td>
-                <td v-for="pid in activePIds" :key="pid" style="text-align:center;padding:10px 6px;font-size:18px;font-weight:700;color:var(--green-acc);font-variant-numeric:tabular-nums">
+                <td style="font-size:12px;font-weight:700;color:var(--green-text);text-transform:uppercase;letter-spacing:.4px;padding:10px 6px">{{ t('total_mano') }}</td>
+                <td v-for="pid in activePIds" :key="pid" style="text-align:center;padding:10px 6px;font-size:18px;font-weight:700;color:var(--green-text);font-variant-numeric:tabular-nums">
                   {{escobaHandTotal(pid)}}
                 </td>
               </tr>
@@ -1714,18 +1751,18 @@ textarea{vertical-align:top} /* evita hueco bajo textarea en modo estándar */
           <template v-if="!useFreeScore">
             <button class="crown-btn" :class="{on:roundWinner===pid}" @click="setWinner(pid)"
               :aria-pressed="roundWinner===pid" :aria-label="t('ganador_3') + pName(pid)">
-              {{roundWinner===pid?'👑':'○'}}
+              👑
             </button>
             <div v-if="roundWinner===pid" class="score-zero">0</div>
             <input v-else type="number" inputmode="numeric" pattern="[0-9]*"
-              class="score-inp" :value="roundScores[pid]||0"
+              class="score-inp" :value="roundScores[pid]||0" :aria-label="t('puntos_de',{name:pName(pid)})"
               @focus="$event.target.select()"
               @input="roundScores[pid]=parseInt($event.target.value)||0"
               min="0" placeholder="0">
           </template>
           <template v-else>
             <input type="number" inputmode="numeric" pattern="[0-9]*"
-              class="score-inp" :value="roundScores[pid]||0"
+              class="score-inp" :value="roundScores[pid]||0" :aria-label="t('puntos_de',{name:pName(pid)})"
               @focus="$event.target.select()"
               @input="roundScores[pid]=parseInt($event.target.value)||0"
               min="0" placeholder="0">
@@ -1754,7 +1791,7 @@ textarea{vertical-align:top} /* evita hueco bajo textarea en modo estándar */
             {{roundWinner===chipCurrentPid?'👑':'○'}}
           </button>
           <div class="chip-total-badge">
-            <span v-if="roundWinner===chipCurrentPid && !useFreeScore" style="color:var(--green-acc)">{{ t('0_pts') }}</span>
+            <span v-if="roundWinner===chipCurrentPid && !useFreeScore" style="color:var(--green-text)">{{ t('0_pts') }}</span>
             <span v-else>{{ t('a_pts',{a:(roundScores[chipCurrentPid]||0)}) }}</span>
           </div>
         </div>
@@ -1908,19 +1945,17 @@ textarea{vertical-align:top} /* evita hueco bajo textarea en modo estándar */
   </div>
 
   <!-- ===== MAIN CONTENT ===== -->
-  <main class="content">
+  <main class="content" :class="{'has-action':view==='game'&&hasGame&&!isTruco}">
 
     <!-- ========= HOME ========= -->
     <section class="view" v-show="view==='home'">
+      <h1 class="sr-only">{{ t('inicio') }}</h1>
 
       <!-- Brand header -->
-      <div class="brand-header">
-        <span class="bh-symbol">♠</span>
-        <span class="bh-name">Carta<strong>Score</strong></span>
-      </div>
+      <p v-if="!hasGame && !pausedGames.length && !finishedGames.length" class="home-welcome">{{ t('bienvenida_inicio') }}</p>
 
       <!-- Active game banner -->
-      <div v-if="hasGame" class="game-banner" @click="nav('game')" style="margin-bottom:10px">
+      <div v-if="hasGame" class="game-banner" v-activate @click="nav('game')" style="margin-bottom:10px">
         <div class="banner-body">
           <div class="banner-lbl">{{ t('partida_activa_ahora') }}</div>
           <div class="banner-title">{{activeGameName}}</div>
@@ -1939,7 +1974,7 @@ textarea{vertical-align:top} /* evita hueco bajo textarea en modo estándar */
       <!-- Paused games -->
       <div v-if="pausedGames.length>0" class="paused-list">
         <div class="sec-hdr" style="margin-bottom:8px">
-          <span class="sec-hdr-title">{{ t('partidas_pausadas') }}</span>
+          <h2 class="sec-hdr-title">{{ t('partidas_pausadas') }}</h2>
         </div>
         <div v-for="g in pausedGames" :key="g.id" class="paused-item">
           <div class="paused-item-body">
@@ -1957,17 +1992,17 @@ textarea{vertical-align:top} /* evita hueco bajo textarea en modo estándar */
       <button v-if="canQuickStart" class="btn btn-ghost btn-block" style="margin-bottom:14px" @click="quickStart">{{ t('repetir_ultima_configuracion') }}</button>
 
       <!-- Ver la mesa compartida de otro jugador -->
-      <button v-if="mesaEnabled" class="btn btn-ghost btn-block" style="margin-bottom:14px" @click="mesaOpenJoin">👀 {{ t('mesa_ver') }}</button>
+      <button v-if="mesaEnabled" class="link-btn mesa-join-link" @click="mesaOpenJoin">{{ t('mesa_ver_enlace') }}</button>
 
 
       <!-- Recent history -->
       <template v-if="finishedGames.length>0">
         <div class="sec-hdr">
-          <span class="sec-hdr-title">{{ t('ultimas_partidas') }}</span>
+          <h2 class="sec-hdr-title">{{ t('ultimas_partidas') }}</h2>
           <button class="link-btn" @click="nav('history')">{{ t('ver_todo') }}</button>
         </div>
         <div v-for="g in finishedGames.slice(0,3)" :key="g.id"
-          class="hist-item" @click="viewGame(g)">
+          class="hist-item" v-activate @click="viewGame(g)">
           <div class="hist-top">
             <span class="type-tag">{{gameDisplayName(g)}}</span>
             <span class="hist-date">{{fDate(g.date)}}</span>
@@ -1986,11 +2021,12 @@ textarea{vertical-align:top} /* evita hueco bajo textarea en modo estándar */
 
     <!-- ========= GAME ========= -->
     <section class="view" v-show="view==='game'">
+      <h1 class="sr-only">{{ t('partida') }}</h1>
       <div v-if="!hasGame" style="padding:16px">
         <!-- Paused games available to resume -->
         <template v-if="pausedGames.length>0">
           <div class="sec-hdr" style="margin-bottom:8px">
-            <span class="sec-hdr-title">{{ t('partidas_pausadas') }}</span>
+            <h2 class="sec-hdr-title">{{ t('partidas_pausadas') }}</h2>
           </div>
           <div v-for="g in pausedGames" :key="g.id" class="paused-item">
             <div class="paused-item-body">
@@ -2065,10 +2101,10 @@ textarea{vertical-align:top} /* evita hueco bajo textarea en modo estándar */
               :aria-label="t('deshacer_ultimo_punto')">{{ t('deshacer') }}</button>
           </div>
           <div class="card" v-if="game.history.length>0" style="margin-top:4px">
-            <div class="card-label">{{ t('ultimas_jugadas') }}</div>
+            <h2 class="card-label">{{ t('ultimas_jugadas') }}</h2>
             <div v-for="(h,i) in game.history.slice().reverse().slice(0,8)" :key="i" class="truco-hist-row">
               <span style="flex:1;font-weight:600;color:var(--text)">{{h.team==='A'?game.teamA:game.teamB}}</span>
-              <span style="font-weight:700;color:var(--green-acc)">+{{h.pts}}</span>
+              <span style="font-weight:700;color:var(--green-text)">+{{h.pts}}</span>
             </div>
           </div>
         </template>
@@ -2160,17 +2196,16 @@ textarea{vertical-align:top} /* evita hueco bajo textarea en modo estándar */
 
         <!-- Tabs for libre mode -->
         <div class="tabs" v-if="!isTruco&&isLibre&&!useFreeScore">
-          <div class="tab" :class="{on:gtab==='scores'}" @click="gtab='scores'">{{ t('puntajes') }}</div>
-          <div class="tab" :class="{on:gtab==='combos'}" @click="gtab='combos'">{{ t('combinaciones') }}</div>
+          <div class="tab" v-activate :class="{on:gtab==='scores'}" @click="gtab='scores'">{{ t('puntajes') }}</div>
+          <div class="tab" v-activate :class="{on:gtab==='combos'}" @click="gtab='combos'">{{ t('combinaciones') }}</div>
         </div>
 
         <!-- SCORES tab -->
         <div class="card" v-show="!isTruco&&(!isLibre || useFreeScore || gtab==='scores')">
           <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
-            <div class="card-label" style="margin:0">{{ t('puntuacion_acumulada') }}</div>
+            <h2 class="card-label" style="margin:0">{{ t('puntuacion_acumulada') }}</h2>
             <div style="display:flex;gap:6px;align-items:center" v-if="!ro">
-              <button v-if="!isTruco" class="btn btn-muted btn-sm" @click="openAddPlayer" style="font-size:12px;padding:6px 10px">{{ t('jugador') }}</button>
-              <button class="btn btn-primary btn-sm" @click="openRound">{{ t('registrar_ronda') }}</button>
+              <button v-if="!isTruco" class="link-btn" @click="openAddPlayer">{{ t('jugador') }}</button>
             </div>
           </div>
           <div class="score-rows">
@@ -2213,12 +2248,12 @@ textarea{vertical-align:top} /* evita hueco bajo textarea en modo estándar */
               <div style="flex:1;min-width:0">
                 <div style="font-size:12px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{p.name}}</div>
               </div>
-              <div style="font-size:18px;font-weight:700;font-variant-numeric:tabular-nums" :style="{color: totals[p.id]===0?'var(--green-acc)':'var(--text)'}">{{totals[p.id]}}</div>
+              <div style="font-size:18px;font-weight:700;font-variant-numeric:tabular-nums" :style="{color: totals[p.id]===0?'var(--green-text)':'var(--text)'}">{{totals[p.id]}}</div>
             </div>
           </div>
           <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
-            <div class="card-label" style="margin:0">{{ t('estado_de_combinaciones') }}</div>
-            <button v-if="!ro" class="btn btn-primary btn-sm" @click="openRound">{{ t('registrar_ronda') }}</button>
+            <h2 class="card-label" style="margin:0">{{ t('estado_de_combinaciones') }}</h2>
+
           </div>
           <div style="overflow-x:auto">
             <table class="libre-tbl">
@@ -2227,14 +2262,14 @@ textarea{vertical-align:top} /* evita hueco bajo textarea en modo estándar */
                   <th class="combo-col">{{ t('combinacion') }}</th>
                   <th v-for="pid in game.pIds" :key="pid" style="min-width:44px">
                     <div class="av av-sm" :style="{background:pColor(pid),margin:'0 auto'}">{{ini(pName(pid))}}</div>
-                    <div style="font-size:9px;color:var(--muted);text-align:center;margin-top:2px;max-width:44px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{pName(pid).slice(0,6)}}</div>
+                    <div style="font-size:11px;color:var(--muted);text-align:center;margin-top:2px;max-width:44px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{pName(pid)}}</div>
                   </th>
                 </tr>
               </thead>
               <tbody>
                 <tr v-for="c in gameCombos" :key="c.id">
                   <td class="combo-col">
-                    <span class="pip pip-done" style="font-size:10px;padding:2px 7px;margin-right:6px">{{c.short}}</span>{{c.name}}
+                    <span class="pip pip-done" style="font-size:11px;padding:2px 7px;margin-right:6px">{{c.short}}</span>{{c.name}}
                   </td>
                   <td v-for="pid in game.pIds" :key="pid">
                     <div class="toggle" :class="{on:combosDone[pid]&&combosDone[pid].includes(c.id)}"
@@ -2257,7 +2292,7 @@ textarea{vertical-align:top} /* evita hueco bajo textarea en modo estándar */
         <!-- Round detail (fixed + libre + score) -->
         <div class="card" v-if="game.rounds.length>0 && (!isLibre || useFreeScore || gtab==='scores')">
           <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px">
-            <div class="card-label" style="margin:0">{{ t('detalle_por_ronda') }}</div>
+            <h2 class="card-label" style="margin:0">{{ t('detalle_por_ronda') }}</h2>
             <span v-if="!ro&&game.rounds.length>0" style="font-size:11px;color:var(--muted)">{{ t('toca_un_puntaje_para_corregirlo') }}</span>
           </div>
           <div v-if="game.pIds.length>4" style="font-size:11px;color:var(--muted);text-align:right;margin-bottom:4px">{{ t('desliza') }}</div>
@@ -2268,7 +2303,7 @@ textarea{vertical-align:top} /* evita hueco bajo textarea en modo estándar */
                   <th class="lft">{{ t('ronda') }}</th>
                   <th v-for="pid in game.pIds" :key="pid" style="min-width:44px">
                     <div class="av av-sm" :style="{background:pColor(pid),margin:'0 auto'}">{{ini(pName(pid))}}</div>
-                    <div style="font-size:9px;color:var(--muted);text-align:center;margin-top:2px;max-width:44px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{pName(pid).slice(0,6)}}</div>
+                    <div style="font-size:11px;color:var(--muted);text-align:center;margin-top:2px;max-width:44px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{pName(pid)}}</div>
                   </th>
                 </tr>
               </thead>
@@ -2278,10 +2313,10 @@ textarea{vertical-align:top} /* evita hueco bajo textarea en modo estándar */
                   <tr v-if="(game.joinedPIds||[]).some(j=>j.fromRound===i+1)" class="join-row">
                     <td class="lft">{{ t('incorpora') }}</td>
                     <td v-for="pid in game.pIds" :key="pid"
-                      :class="{'editable-cell':(game.joinedPIds||[]).some(j=>j.pid===pid&&j.fromRound===i+1)}"
+                      :class="{'editable-cell':(game.joinedPIds||[]).some(j=>j.pid===pid&&j.fromRound===i+1)}" v-activate="!ro&&(game.joinedPIds||[]).some(j=>j.pid===pid&&j.fromRound===i+1)"
                       @click="(game.joinedPIds||[]).some(j=>j.pid===pid&&j.fromRound===i+1)&&openEditStartScore(pid)">
                       <template v-if="(game.joinedPIds||[]).find(j=>j.pid===pid&&j.fromRound===i+1)">
-                        <span style="font-weight:700;color:var(--gold)">{{(game.joinedPIds||[]).find(j=>j.pid===pid&&j.fromRound===i+1).startScore}}</span>
+                        <span style="font-weight:700;color:var(--gold-text)">{{(game.joinedPIds||[]).find(j=>j.pid===pid&&j.fromRound===i+1).startScore}}</span>
                       </template>
                     </td>
                   </tr>
@@ -2292,7 +2327,7 @@ textarea{vertical-align:top} /* evita hueco bajo textarea en modo estándar */
                       <span v-if="!isLibre" class="rnd-short">{{getComboShort(r.cId)}}</span>
                     </td>
                     <td v-for="pid in game.pIds" :key="pid"
-                      :class="{win:r.winner===pid,'editable-cell':!(game.joinedPIds||[]).some(j=>j.pid===pid&&j.fromRound>i+1),'pre-join':(game.joinedPIds||[]).some(j=>j.pid===pid&&j.fromRound>i+1)}"
+                      :class="{win:r.winner===pid,'editable-cell':!(game.joinedPIds||[]).some(j=>j.pid===pid&&j.fromRound>i+1),'pre-join':(game.joinedPIds||[]).some(j=>j.pid===pid&&j.fromRound>i+1)}" v-activate="!ro&&!(game.joinedPIds||[]).some(j=>j.pid===pid&&j.fromRound>i+1)" :aria-label="ro?null:t('editar_puntaje_de',{name:pName(pid),n:i+1})"
                       @click="!(game.joinedPIds||[]).some(j=>j.pid===pid&&j.fromRound>i+1)&&openEditScore(game,i,pid)">
                       <template v-if="(game.joinedPIds||[]).some(j=>j.pid===pid&&j.fromRound>i+1)">—</template>
                       <template v-else>
@@ -2302,8 +2337,8 @@ textarea{vertical-align:top} /* evita hueco bajo textarea en modo estándar */
                   </tr>
                   <!-- Desglose Escoba -->
                   <tr v-if="isEscoba&&r.escobaDetail" style="background:transparent">
-                    <td class="lft" style="font-size:9px;color:var(--muted);padding-top:0;padding-bottom:6px">{{ t('desglose') }}</td>
-                    <td v-for="pid in game.pIds" :key="'esc'+pid" style="font-size:9px;color:var(--muted);text-align:center;padding-top:0;padding-bottom:6px;letter-spacing:.5px">
+                    <td class="lft" style="font-size:11px;color:var(--muted);padding-top:0;padding-bottom:6px">{{ t('desglose') }}</td>
+                    <td v-for="pid in game.pIds" :key="'esc'+pid" style="font-size:11px;color:var(--muted);text-align:center;padding-top:0;padding-bottom:6px;letter-spacing:.5px">
                       <template v-if="r.escobaDetail[pid]">
                         <span v-if="!r.escobaDetail[pid].cartas&&!r.escobaDetail[pid].oros&&!r.escobaDetail[pid].settebello&&!r.escobaDetail[pid].primera&&!r.escobaDetail[pid].escobas">·</span>
                         <template v-else>
@@ -2332,20 +2367,21 @@ textarea{vertical-align:top} /* evita hueco bajo textarea en modo estándar */
 
     <!-- ========= HISTORY ========= -->
     <section class="view" v-show="view==='history'">
+      <h1 class="sr-only">{{ t('historial') }}</h1>
 
       <!-- Detail view -->
       <div v-if="detailGame">
         <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px">
           <button class="btn btn-muted btn-sm" @click="detailGame=null">{{ t('volver') }}</button>
           <button class="btn btn-ghost btn-sm" @click="shareGameImage(detailGame)">{{ t('compartir') }}</button>
-          <button class="btn btn-sm" style="margin-left:auto;color:var(--red);border-color:var(--red);background:transparent" @click="deleteFromHistory(detailGame)">{{ t('eliminar_2') }}</button>
+          <button class="btn btn-sm" style="margin-left:auto;color:var(--red-text);border-color:var(--red-text);background:transparent" @click="deleteFromHistory(detailGame)">{{ t('eliminar_2') }}</button>
         </div>
         <div class="card">
           <div class="hist-top" style="margin-bottom:12px">
             <span class="type-tag">{{gameTypeName(detailGame.gtId)}}</span>
             <span class="hist-date">{{fDate(detailGame.date)}}</span>
           </div>
-          <div class="card-label">{{ t('resultado_final') }}</div>
+          <h2 class="card-label">{{ t('resultado_final') }}</h2>
           <div class="score-rows">
             <div v-for="(p,i) in sortedPlayersOfGame(detailGame)" :key="p.id" class="score-row">
               <span class="score-rank">
@@ -2364,7 +2400,7 @@ textarea{vertical-align:top} /* evita hueco bajo textarea en modo estándar */
         <!-- Round detail -->
         <div class="card" v-if="detailGame.rounds&&detailGame.rounds.length>0">
           <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px">
-            <div class="card-label" style="margin:0">{{ t('detalle_de_rondas') }}</div>
+            <h2 class="card-label" style="margin:0">{{ t('detalle_de_rondas') }}</h2>
             <span style="font-size:11px;color:var(--muted)">{{ t('solo_lectura') }}</span>
           </div>
           <div v-if="detailGame.pIds.length>4" style="font-size:11px;color:var(--muted);text-align:right;margin-bottom:4px">{{ t('desliza') }}</div>
@@ -2375,7 +2411,7 @@ textarea{vertical-align:top} /* evita hueco bajo textarea en modo estándar */
                   <th class="lft">{{ t('ronda') }}</th>
                   <th v-for="pid in detailGame.pIds" :key="pid" style="min-width:44px">
                     <div class="av av-sm" :style="{background:pColor(pid),margin:'0 auto'}">{{ini(pName(pid))}}</div>
-                    <div style="font-size:9px;color:var(--muted);text-align:center;margin-top:2px;max-width:44px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{pName(pid).slice(0,6)}}</div>
+                    <div style="font-size:11px;color:var(--muted);text-align:center;margin-top:2px;max-width:44px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{pName(pid)}}</div>
                   </th>
                 </tr>
               </thead>
@@ -2385,7 +2421,7 @@ textarea{vertical-align:top} /* evita hueco bajo textarea en modo estándar */
                     <td class="lft">{{ t('incorpora') }}</td>
                     <td v-for="pid in detailGame.pIds" :key="pid">
                       <template v-if="(detailGame.joinedPIds||[]).find(j=>j.pid===pid&&j.fromRound===i+1)">
-                        <span style="font-weight:700;color:var(--gold)">{{(detailGame.joinedPIds||[]).find(j=>j.pid===pid&&j.fromRound===i+1).startScore}}</span>
+                        <span style="font-weight:700;color:var(--gold-text)">{{(detailGame.joinedPIds||[]).find(j=>j.pid===pid&&j.fromRound===i+1).startScore}}</span>
                       </template>
                     </td>
                   </tr>
@@ -2396,7 +2432,7 @@ textarea{vertical-align:top} /* evita hueco bajo textarea en modo estándar */
                     </td>
                     <td v-for="pid in detailGame.pIds" :key="pid"
                       :class="{win:r.winner===pid,'pre-join':(detailGame.joinedPIds||[]).some(j=>j.pid===pid&&j.fromRound>i+1)}"
-                      :style="(r.scores[pid]||0)===0&&r.winner===pid?{color:'var(--green-acc)',fontWeight:'700'}:{}">
+                      :style="(r.scores[pid]||0)===0&&r.winner===pid?{color:'var(--green-text)',fontWeight:'700'}:{}">
                       <template v-if="(detailGame.joinedPIds||[]).some(j=>j.pid===pid&&j.fromRound>i+1)">—</template>
                       <template v-else>
                         <span v-if="detailGame.gtId&&gameTypes.find(x=>x.id===detailGame.gtId)&&gameTypes.find(x=>x.id===detailGame.gtId).mode==='lives'&&roundLostLifeInGame(detailGame,i,pid)" style="font-size:10px">💔</span>{{r.scores[pid]||0}}
@@ -2405,8 +2441,8 @@ textarea{vertical-align:top} /* evita hueco bajo textarea en modo estándar */
                   </tr>
                   <!-- Desglose Escoba en historial -->
                   <tr v-if="detailGame.gtId&&gameTypes.find(x=>x.id===detailGame.gtId)&&gameTypes.find(x=>x.id===detailGame.gtId).mode==='escoba'&&r.escobaDetail" style="background:transparent">
-                    <td class="lft" style="font-size:9px;color:var(--muted);padding-top:0;padding-bottom:6px">{{ t('desglose') }}</td>
-                    <td v-for="pid in detailGame.pIds" :key="'esc'+pid" style="font-size:9px;color:var(--muted);text-align:center;padding-top:0;padding-bottom:6px;letter-spacing:.5px">
+                    <td class="lft" style="font-size:11px;color:var(--muted);padding-top:0;padding-bottom:6px">{{ t('desglose') }}</td>
+                    <td v-for="pid in detailGame.pIds" :key="'esc'+pid" style="font-size:11px;color:var(--muted);text-align:center;padding-top:0;padding-bottom:6px;letter-spacing:.5px">
                       <template v-if="r.escobaDetail[pid]">
                         <span v-if="!r.escobaDetail[pid].cartas&&!r.escobaDetail[pid].oros&&!r.escobaDetail[pid].settebello&&!r.escobaDetail[pid].primera&&!r.escobaDetail[pid].escobas">·</span>
                         <template v-else>
@@ -2431,7 +2467,7 @@ textarea{vertical-align:top} /* evita hueco bajo textarea en modo estándar */
 
         <!-- Evolution chart -->
         <div class="card" v-if="detailChart">
-          <div class="card-label">{{ t('evolucion_de_puntajes') }}</div>
+          <h2 class="card-label">{{ t('evolucion_de_puntajes') }}</h2>
           <svg :viewBox="'0 0 '+detailChart.W+' '+detailChart.H" style="width:100%;display:block;overflow:visible">
             <!-- Y gridlines + labels -->
             <template v-for="(tick,i) in detailChart.yTicks" :key="'yt'+i">
@@ -2459,7 +2495,7 @@ textarea{vertical-align:top} /* evita hueco bajo textarea en modo estándar */
 
         <!-- Libre combinations -->
         <div class="card" v-if="gameTypes.find(x=>x.id===detailGame.gtId)&&gameTypes.find(x=>x.id===detailGame.gtId).mode==='libre'&&detailGame.doneMap">
-          <div class="card-label">{{ t('combinaciones_completadas') }}</div>
+          <h2 class="card-label">{{ t('combinaciones_completadas') }}</h2>
           <div v-for="pid in detailGame.pIds" :key="pid" style="margin-bottom:14px">
             <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">
               <div class="av av-sm" :style="{background:pColor(pid)}">{{ini(pName(pid))}}</div>
@@ -2485,7 +2521,7 @@ textarea{vertical-align:top} /* evita hueco bajo textarea en modo estándar */
         <div v-if="allHistoryGames.length>0" style="margin-bottom:12px">
           <!-- By player -->
           <div v-if="historyPlayerOptions.length>1" style="margin-bottom:8px">
-            <div style="font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:5px">{{ t('jugador_2') }}</div>
+            <div style="font-size:14px;font-weight:600;color:var(--text);margin-bottom:6px">{{ t('jugador_2') }}</div>
             <div style="display:flex;flex-wrap:wrap;gap:6px">
               <button class="btn btn-sm" :class="histFilterPlayer===null?'btn-primary':'btn-muted'"
                 @click="histFilterPlayer=null">{{ t('todos') }}</button>
@@ -2500,7 +2536,7 @@ textarea{vertical-align:top} /* evita hueco bajo textarea en modo estándar */
           </div>
           <!-- By game type -->
           <div v-if="historyTypeOptions.length>1">
-            <div style="font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:5px">{{ t('tipo_de_juego') }}</div>
+            <div style="font-size:14px;font-weight:600;color:var(--text);margin-bottom:6px">{{ t('tipo_de_juego') }}</div>
             <div style="display:flex;flex-wrap:wrap;gap:6px">
               <button class="btn btn-sm" :class="histFilterType===null?'btn-primary':'btn-muted'"
                 @click="histFilterType=null">{{ t('todos') }}</button>
@@ -2515,7 +2551,7 @@ textarea{vertical-align:top} /* evita hueco bajo textarea en modo estándar */
         <!-- Player stats -->
         <div class="card" v-if="filteredTopPlayers.length>0" style="margin-bottom:12px">
           <div style="display:flex;align-items:baseline;gap:6px;margin-bottom:10px">
-            <div class="card-label" style="margin:0">{{ t('estadisticas_de_jugadores') }}</div>
+            <h2 class="card-label" style="margin:0">{{ t('estadisticas_de_jugadores') }}</h2>
             <span v-if="histFilterPlayer||histFilterType" style="font-size:11px;color:var(--muted)">{{ t('seleccion') }}</span>
           </div>
           <div v-for="p in filteredTopPlayers" :key="p.id" class="score-row">
@@ -2536,7 +2572,7 @@ textarea{vertical-align:top} /* evita hueco bajo textarea en modo estándar */
         </div>
 
         <div v-for="g in filteredHistoryGames" :key="g.id"
-          class="hist-item"
+          class="hist-item" v-activate
           @click="g.status==='paused' ? resumeGame(g) : viewGame(g)">
           <div class="hist-top">
             <span class="type-tag">{{gameDisplayName(g)}}</span>
@@ -2565,9 +2601,10 @@ textarea{vertical-align:top} /* evita hueco bajo textarea en modo estándar */
 
     <!-- ========= SETTINGS ========= -->
     <section class="view" v-show="view==='settings'">
+      <h1 class="sr-only">{{ t('ajustes') }}</h1>
       <!-- Theme toggle -->
       <div class="card" style="margin-bottom:12px">
-        <div class="card-label">{{ t('apariencia') }}</div>
+        <h2 class="card-label">{{ t('apariencia') }}</h2>
         <div class="theme-btns">
           <button class="btn btn-sm" :class="theme==='auto'?'btn-primary':'btn-muted'" @click="setTheme('auto')">{{ t('auto') }}</button>
           <button class="btn btn-sm" :class="theme==='light'?'btn-primary':'btn-muted'" @click="setTheme('light')">{{ t('claro') }}</button>
@@ -2601,7 +2638,7 @@ textarea{vertical-align:top} /* evita hueco bajo textarea en modo estándar */
             <div style="font-size:14px;font-weight:600">{{ t('version_de_la_app') }}</div>
             <div style="font-size:12px;color:var(--muted);margin-top:2px">
               <span v-if="swUpdate" style="color:var(--accent);font-weight:600">{{ t('actualizacion_disponible') }}</span>
-              <span v-else style="color:var(--green-acc)">{{ t('al_dia') }}</span>
+              <span v-else style="color:var(--green-text)">{{ t('al_dia') }}</span>
             </div>
           </div>
           <button class="btn btn-sm" :class="swUpdate ? 'btn-primary' : 'btn-muted'"
@@ -2612,7 +2649,7 @@ textarea{vertical-align:top} /* evita hueco bajo textarea en modo estándar */
       </div>
       <!-- Valores de cartas -->
       <div class="card" style="margin-bottom:12px">
-        <div class="card-label">{{ t('valores_de_cartas_teclado') }}</div>
+        <h2 class="card-label">{{ t('valores_de_cartas_teclado') }}</h2>
         <!-- Tabs Carioca / Continental -->
         <div style="display:flex;gap:6px;margin-bottom:14px">
           <button class="btn btn-sm" :class="chipTab==='carioca'?'btn-primary':'btn-muted'" @click="chipTab='carioca'">{{ t('carioca') }}</button>
@@ -2711,9 +2748,9 @@ textarea{vertical-align:top} /* evita hueco bajo textarea en modo estándar */
       </div>
 
       <div class="tabs">
-        <div class="tab" :class="{on:stab==='players'}" @click="stab='players'">{{ t('jugadores') }}</div>
-        <div class="tab" :class="{on:stab==='combos'}" @click="stab='combos'">{{ t('combinaciones') }}</div>
-        <div class="tab" :class="{on:stab==='games'}" @click="stab='games'">{{ t('mis_juegos') }}</div>
+        <div class="tab" v-activate :class="{on:stab==='players'}" @click="stab='players'">{{ t('jugadores') }}</div>
+        <div class="tab" v-activate :class="{on:stab==='combos'}" @click="stab='combos'">{{ t('combinaciones') }}</div>
+        <div class="tab" v-activate :class="{on:stab==='games'}" @click="stab='games'">{{ t('mis_juegos') }}</div>
       </div>
 
       <!-- PLAYERS -->
@@ -2754,9 +2791,9 @@ textarea{vertical-align:top} /* evita hueco bajo textarea en modo estándar */
         </div>
         <!-- sub-tabs -->
         <div class="tabs" style="margin-bottom:10px">
-          <div class="tab" :class="{on:comboTab==='fixed'}" @click="comboTab='fixed'">{{ t('carioca') }}</div>
-          <div class="tab" :class="{on:comboTab==='continental'}" @click="comboTab='continental'">{{ t('continental') }}</div>
-          <div class="tab" :class="{on:comboTab==='libre'}" @click="comboTab='libre'">{{ t('carioca_libre') }}</div>
+          <div class="tab" v-activate :class="{on:comboTab==='fixed'}" @click="comboTab='fixed'">{{ t('carioca') }}</div>
+          <div class="tab" v-activate :class="{on:comboTab==='continental'}" @click="comboTab='continental'">{{ t('continental') }}</div>
+          <div class="tab" v-activate :class="{on:comboTab==='libre'}" @click="comboTab='libre'">{{ t('carioca_libre') }}</div>
         </div>
         <p style="font-size:12px;color:var(--muted);margin-bottom:8px;line-height:1.5">{{ ' '+t('activa_o_desactiva_combinaciones_con')+' ' }}<strong>⠿</strong>{{ ' '+t('para_reordenar')+' ' }}</p>
         <div style="font-size:12px;color:var(--muted);margin-bottom:10px">{{ ' '+t('a_de_b_activas',{a:(activeCombosCount),b:(tabCombos.length)})+' ' }}</div>
@@ -2774,7 +2811,7 @@ textarea{vertical-align:top} /* evita hueco bajo textarea en modo estándar */
               @dragstart="desktopDragStart($event, i)"
               @touchstart.prevent="touchDragStart($event, i)">⠿</div>
             <span style="font-size:11px;font-weight:700;color:var(--muted);width:16px;text-align:center;flex-shrink:0">{{i+1}}</span>
-            <span class="pip" :class="(comboTab==='libre' ? c.activeLibre===false : c.active===false)?'pip-open':'pip-current'" style="font-size:10px;padding:2px 7px;flex-shrink:0">{{c.short}}</span>
+            <span class="pip" :class="(comboTab==='libre' ? c.activeLibre===false : c.active===false)?'pip-open':'pip-current'" style="font-size:11px;padding:2px 7px;flex-shrink:0">{{c.short}}</span>
             <div class="list-body"><div class="list-title">{{c.name}}</div></div>
             <div class="list-acts">
               <button class="combo-toggle"
@@ -2821,7 +2858,7 @@ textarea{vertical-align:top} /* evita hueco bajo textarea en modo estándar */
 
       <!-- Sugerencias -->
       <div class="card" style="margin-top:16px">
-        <div class="card-label">{{ t('sugerencias_y_contacto') }}</div>
+        <h2 class="card-label">{{ t('sugerencias_y_contacto') }}</h2>
         <p style="font-size:13px;color:var(--muted);margin:0 0 10px;line-height:1.5">{{ ' '+t('tienes_una_idea_para_mejorar')+' ' }}</p>
         <textarea v-model="feedbackText" rows="3"
           :placeholder="t('escribe_tu_sugerencia_aqui')"
@@ -2836,7 +2873,7 @@ textarea{vertical-align:top} /* evita hueco bajo textarea en modo estándar */
 
       <!-- Exportar / Importar datos -->
       <div class="card" style="margin-top:16px">
-        <div class="card-label">{{ t('exportar_e_importar_datos') }}</div>
+        <h2 class="card-label">{{ t('exportar_e_importar_datos') }}</h2>
         <p style="font-size:13px;color:var(--muted);margin:0 0 12px;line-height:1.5">{{ ' '+t('guarda_una_copia_de_seguridad')+' ' }}</p>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
           <button class="btn btn-primary btn-sm" @click="exportData" style="flex:1;min-width:120px">{{ ' '+t('exportar_backup')+' ' }}</button>
@@ -2844,14 +2881,14 @@ textarea{vertical-align:top} /* evita hueco bajo textarea en modo estándar */
         </div>
         <input ref="importFile" type="file" accept=".json" style="display:none" @change="importData">
         <div v-if="importStatus" style="margin-top:10px;font-size:12px;padding:8px 10px;border-radius:8px"
-          :style="{background:importStatus.ok?'color-mix(in srgb,var(--green-acc) 12%,var(--bg))':'color-mix(in srgb,var(--red) 12%,var(--bg))',color:importStatus.ok?'var(--green-acc)':'var(--red)'}">
+          :style="{background:importStatus.ok?'color-mix(in srgb,var(--green-acc) 12%,var(--bg))':'color-mix(in srgb,var(--red) 12%,var(--bg))',color:importStatus.ok?'var(--green-text)':'var(--red-text)'}">
           {{importStatus.msg}}
         </div>
       </div>
 
       <!-- Legal y Privacidad -->
       <div class="card" style="margin-top:16px">
-        <div class="card-label">{{ t('privacidad_y_legal') }}</div>
+        <h2 class="card-label">{{ t('privacidad_y_legal') }}</h2>
 
         <!-- Preferencia de analítica -->
         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
@@ -2866,7 +2903,7 @@ textarea{vertical-align:top} /* evita hueco bajo textarea en modo estándar */
 
         <!-- Borrar todos los datos -->
         <div style="padding-top:10px;border-top:1px solid var(--border);margin-bottom:10px">
-          <button class="btn btn-sm" style="background:var(--red-lt);color:var(--red);border:none;width:100%;font-size:13px"
+          <button class="btn btn-sm" style="background:var(--red-lt);color:var(--red-text);border:none;width:100%;font-size:13px"
             @click="confirmDlg={msg:t('borrar_todos_los_datos_de'),ok:()=>{clearAllData();confirmDlg=null;}}">{{ ' '+t('borrar_todos_mis_datos')+' ' }}</button>
         </div>
 
@@ -2904,39 +2941,39 @@ textarea{vertical-align:top} /* evita hueco bajo textarea en modo estándar */
       </div>
       <div style="font-size:13px;color:var(--text);line-height:1.65;padding:4px 0">
 
-        <div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin-bottom:6px">{{ t('responsable_del_tratamiento') }}</div>
-        <p style="margin-bottom:14px">{{ t('jose_m_perez')+' ' }}<a href="mailto:CartaScore68@gmail.com" style="color:var(--gold)">{{ t('cartascore68_gmail_com') }}</a>{{ t('para_ejercer_tus_derechos_de') }}</p>
+        <h2 style="font-size:14px;font-weight:600;color:var(--text);margin:0 0 6px">{{ t('responsable_del_tratamiento') }}</h2>
+        <p style="margin-bottom:14px">{{ t('jose_m_perez')+' ' }}<a href="mailto:CartaScore68@gmail.com" style="color:var(--gold-text)">{{ t('cartascore68_gmail_com') }}</a>{{ t('para_ejercer_tus_derechos_de') }}</p>
 
-        <div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin-bottom:6px">{{ t('datos_que_tratamos') }}</div>
+        <h2 style="font-size:14px;font-weight:600;color:var(--text);margin:0 0 6px">{{ t('datos_que_tratamos') }}</h2>
         <p style="margin-bottom:4px"><strong>{{ t('nombres_de_jugadores_y_partidas') }}</strong>{{ ' '+t('se_almacenan_unicamente_en_tu') }}</p>
         <p style="margin-bottom:14px"><strong>{{ t('datos_de_uso_solo_si') }}</strong>{{ ' '+t('si_consientes_google_analytics_4') }}</p>
 
-        <div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin-bottom:6px">{{ t('mesa_priv_titulo') }}</div>
+        <h2 style="font-size:14px;font-weight:600;color:var(--text);margin:0 0 6px">{{ t('mesa_priv_titulo') }}</h2>
         <p style="margin-bottom:14px">{{ t('mesa_priv_texto') }}</p>
 
-        <div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin-bottom:6px">{{ t('base_legal') }}</div>
+        <h2 style="font-size:14px;font-weight:600;color:var(--text);margin:0 0 6px">{{ t('base_legal') }}</h2>
         <p style="margin-bottom:14px">{{ t('el_tratamiento_de_datos_de')+' ' }}<strong>{{ t('consentimiento') }}</strong>{{ ' '+t('rgpd_art_6_1_a') }}</p>
 
-        <div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin-bottom:6px">{{ t('transferencia_internacional') }}</div>
-        <p style="margin-bottom:14px">{{ t('google_llc_ee_uu_procesa')+' ' }}<a href="https://policies.google.com/privacy" target="_blank" rel="noopener" style="color:var(--gold)">{{ t('policies_google_com_privacy') }}</a>.</p>
+        <h2 style="font-size:14px;font-weight:600;color:var(--text);margin:0 0 6px">{{ t('transferencia_internacional') }}</h2>
+        <p style="margin-bottom:14px">{{ t('google_llc_ee_uu_procesa')+' ' }}<a href="https://policies.google.com/privacy" target="_blank" rel="noopener" style="color:var(--gold-text)">{{ t('policies_google_com_privacy') }}</a>.</p>
 
-        <div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin-bottom:6px">{{ t('tus_derechos_rgpd_arts_15') }}</div>
-        <p style="margin-bottom:14px">{{ t('tienes_derecho_a_acceder_rectificar')+' ' }}<strong>{{ t('portar') }}</strong>{{ ' '+t('tus_datos_y_a_oponerte')+' ' }}<em>{{ t('borrar_todos_mis_datos_2') }}</em>{{ ' '+t('en_ajustes_tus_partidas_y')+' ' }}<a href="https://myaccount.google.com" target="_blank" rel="noopener noreferrer" style="color:var(--gold)">{{ t('myaccount_google_com') }}</a>.</p>
+        <h2 style="font-size:14px;font-weight:600;color:var(--text);margin:0 0 6px">{{ t('tus_derechos_rgpd_arts_15') }}</h2>
+        <p style="margin-bottom:14px">{{ t('tienes_derecho_a_acceder_rectificar')+' ' }}<strong>{{ t('portar') }}</strong>{{ ' '+t('tus_datos_y_a_oponerte')+' ' }}<em>{{ t('borrar_todos_mis_datos_2') }}</em>{{ ' '+t('en_ajustes_tus_partidas_y')+' ' }}<a href="https://myaccount.google.com" target="_blank" rel="noopener noreferrer" style="color:var(--gold-text)">{{ t('myaccount_google_com') }}</a>.</p>
 
-        <div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin-bottom:6px">{{ t('conservacion') }}</div>
+        <h2 style="font-size:14px;font-weight:600;color:var(--text);margin:0 0 6px">{{ t('conservacion') }}</h2>
         <p style="margin-bottom:14px">{{ t('los_datos_locales_se_conservan') }}</p>
 
-        <div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin-bottom:6px">{{ t('menores_de_edad') }}</div>
+        <h2 style="font-size:14px;font-weight:600;color:var(--text);margin:0 0 6px">{{ t('menores_de_edad') }}</h2>
         <p style="margin-bottom:14px">{{ t('esta_aplicacion_no_esta_dirigida') }}</p>
 
-        <div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin-bottom:6px">{{ t('cookies') }}</div>
+        <h2 style="font-size:14px;font-weight:600;color:var(--text);margin:0 0 6px">{{ t('cookies') }}</h2>
         <p style="margin-bottom:18px">{{ t('si_aceptas_la_analitica_google')+' ' }}<code>{{ t('ga') }}</code>{{ ' '+t('duracion_2_anos_y')+' ' }}<code>{{ t('ga_eyzj48r2rv') }}</code>{{ ' '+t('2_anos_para_identificar_sesiones') }}</p>
 
         <!-- Tu preferencia actual -->
-        <div style="background:var(--surface-2,#f5f5f5);border-radius:8px;padding:12px 14px;margin-bottom:4px">
-          <div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin-bottom:8px">{{ t('tu_preferencia_actual') }}</div>
+        <div style="background:var(--surface-2);border-radius:8px;padding:12px 14px;margin-bottom:4px">
+          <h2 style="font-size:14px;font-weight:600;color:var(--text);margin:0 0 8px">{{ t('tu_preferencia_actual') }}</h2>
           <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-            <span style="font-size:13px;color:var(--text)">{{ ' '+t('analitica')+' ' }}<strong :style="{color:cookieConsent==='accepted'?'var(--green-acc)':'var(--red)'}">
+            <span style="font-size:13px;color:var(--text)">{{ ' '+t('analitica')+' ' }}<strong :style="{color:cookieConsent==='accepted'?'var(--green-text)':'var(--red-text)'}">
                 {{cookieConsent==='accepted'?t('aceptada'):t('rechazada')}}
               </strong>
             </span>
@@ -2948,16 +2985,21 @@ textarea{vertical-align:top} /* evita hueco bajo textarea en modo estándar */
     </div>
   </div>
 
+  <!-- Acción principal de la partida: siempre visible y al alcance del pulgar -->
+  <div v-if="view==='game' && hasGame && !isTruco" class="action-bar">
+    <button class="btn btn-primary btn-block" @click="openRound">{{ t('registrar_ronda') }}</button>
+  </div>
+
   <!-- ===== BOTTOM NAV ===== -->
-  <nav class="bot-nav" role="tablist">
-    <div class="nav-item" :class="{active:view==='home'}" @click="nav('home')" role="tab" :aria-selected="view==='home'" :aria-label="t('inicio')">
-      <span class="nav-icon">🏠</span>{{ t('inicio')+' ' }}</div>
-    <div class="nav-item" :class="{active:view==='game','nav-item-dim':!hasGame}" @click="nav('game')" role="tab" :aria-selected="view==='game'" :aria-label="t('partida')">
-      <span class="nav-icon" style="position:relative">🎴<span v-if="hasGame" class="nav-dot"></span></span>{{ t('partida')+' ' }}</div>
-    <div class="nav-item" :class="{active:view==='history'}" @click="nav('history')" role="tab" :aria-selected="view==='history'" :aria-label="t('historial')">
-      <span class="nav-icon">📋</span>{{ t('historial')+' ' }}</div>
-    <div class="nav-item" :class="{active:view==='settings'}" @click="nav('settings')" role="tab" :aria-selected="view==='settings'" :aria-label="t('ajustes')">
-      <span class="nav-icon">⚙️</span>{{ t('ajustes')+' ' }}</div>
+  <nav class="bot-nav" :aria-label="t('navegacion_principal')">
+    <button type="button" class="nav-item" :class="{active:view==='home'}" @click="nav('home')" :aria-current="view==='home'?'page':null">
+      <span class="nav-icon">🏠</span>{{ t('inicio')+' ' }}</button>
+    <button type="button" class="nav-item" :class="{active:view==='game','nav-item-dim':!hasGame}" @click="nav('game')" :aria-current="view==='game'?'page':null">
+      <span class="nav-icon" style="position:relative">🎴<span v-if="hasGame" class="nav-dot"></span></span>{{ t('partida')+' ' }}</button>
+    <button type="button" class="nav-item" :class="{active:view==='history'}" @click="nav('history')" :aria-current="view==='history'?'page':null">
+      <span class="nav-icon">📋</span>{{ t('historial')+' ' }}</button>
+    <button type="button" class="nav-item" :class="{active:view==='settings'}" @click="nav('settings')" :aria-current="view==='settings'?'page':null">
+      <span class="nav-icon">⚙️</span>{{ t('ajustes')+' ' }}</button>
   </nav>
 
 </div>
@@ -2982,6 +3024,13 @@ window._pwaInstallPrompt = null;
 // las claves que falten se muestran en español. Plurales: "{n} {n:ronda|rondas}".
 const I18N = {
   es: {
+    "puntos_de":"Puntos de {name}",
+    "editar_puntaje_de":"Corregir el puntaje de {name} en la ronda {n}",
+    "navegacion_principal":"Navegación principal",
+    "bienvenida_inicio":"Anota tus partidas de Carioca, Continental, Escoba y más. Empieza creando una partida.",
+    "mesa_ver_enlace":"¿Te pasaron un código? Ver la mesa de otro jugador",
+    "mesa_placeholder":"Ej.: K7P2Q9",
+    "paso_a_de_b":"Paso {a} de {b}",
     "mesa_menu":"Compartir mesa",
     "mesa_titulo":"Mesa compartida",
     "mesa_aviso_titulo":"Antes de compartir",
@@ -3046,7 +3095,7 @@ const I18N = {
     "a_combinaciones_activas":"{a} {a:combinación activa|combinaciones activas}",
     "a_de_b":"{a} de {b}",
     "a_de_b_activas":"{a} de {b} activas",
-    "a_g_b_j":"{a}G / {b}J",
+    "a_g_b_j":"{a} de {b} {b:ganada|ganadas}",
     "a_pts":"{a} pts",
     "a_pts_partida":"~{a} pts/partida",
     "a_puntaje_inicial":"{a} · puntaje inicial",
@@ -3063,8 +3112,8 @@ const I18N = {
     "actualizaciones_automaticas":"Actualizaciones automáticas",
     "actualizar_ahora":"Actualizar ahora",
     "agrega_jugadores_para_comenzar_a":"Agrega jugadores para comenzar a jugar",
-    "agregar":"+ Agregar",
-    "agregar_jugador":"+ Agregar jugador",
+    "agregar":"+ Añadir",
+    "agregar_jugador":"+ Añadir jugador",
     "ajusta_el_puntaje_de_inicio":"Ajusta el puntaje de inicio y arrastra para posicionar en la mesa",
     "ajustes":"Ajustes",
     "al_dia":"✓ Al día",
@@ -3285,14 +3334,14 @@ const I18N = {
     "iniciar_partida":"Iniciar partida",
     "inicio":"Inicio",
     "instalar_cartascore":"Instalar CartaScore",
-    "interrumpida":"⏸ Interrumpida",
+    "interrumpida":"⏸ Pausada",
     "ir_a_ajustes":"Ir a Ajustes",
     "jose_m_perez":"Jose M. Pérez —",
     "juego":"Juego",
     "juego_con_baraja_espanola_de":"Juego con baraja española de 40 cartas. El objetivo es capturar cartas de la mesa cuya suma sea 15. Se juegan manos hasta que alguien alcanza el puntaje acordado.",
     "juego_de_cartas_con_2":"Juego de cartas con 2 mazos estándar (incluyendo comodines). Se reparten",
     "juegos_que_apareceran_como_opciones":"Juegos que aparecerán como opciones al crear una partida genérica.",
-    "jugador":"＋ Jugador",
+    "jugador":"+ Jugador",
     "jugador_2":"Jugador",
     "jugadores":"Jugadores",
     "la_partida_termina_cuando_alguien":"La partida termina cuando alguien alcanza este puntaje. Gana quien tenga",
@@ -3329,7 +3378,7 @@ const I18N = {
     "nueva_partida_3":"+ Nueva partida",
     "nueva_version_disponible":"🆕 Nueva versión disponible",
     "nuevo":"nuevo",
-    "nuevo_2":"+ Nuevo",
+    "nuevo_2":"+ Añadir",
     "nuevo_juego":"Nuevo juego",
     "nuevo_jugador":"Nuevo jugador…",
     "nuevo_jugador_2":"Nuevo jugador",
@@ -3507,6 +3556,13 @@ const I18N = {
     "winner_meta":"{n} {n:ronda|rondas} · {pts} puntos"
   },
   ca: {
+    "puntos_de":"Punts de {name}",
+    "editar_puntaje_de":"Corregeix la puntuació de {name} a la ronda {n}",
+    "navegacion_principal":"Navegació principal",
+    "bienvenida_inicio":"Anota les teves partides de Carioca, Continental, Escombra i més. Comença creant una partida.",
+    "mesa_ver_enlace":"T'han passat un codi? Mira la taula d'un altre jugador",
+    "mesa_placeholder":"Ex.: K7P2Q9",
+    "paso_a_de_b":"Pas {a} de {b}",
     "mesa_menu":"Compartir la taula",
     "mesa_titulo":"Taula compartida",
     "mesa_aviso_titulo":"Abans de compartir",
@@ -3571,7 +3627,7 @@ const I18N = {
     "a_combinaciones_activas":"{a} {a:combinació activa|combinacions actives}",
     "a_de_b":"{a} de {b}",
     "a_de_b_activas":"{a} de {b} actives",
-    "a_g_b_j":"{a}G / {b}J",
+    "a_g_b_j":"{a} de {b} {b:guanyada|guanyades}",
     "a_pts":"{a} pts",
     "a_pts_partida":"~{a} pts/partida",
     "a_puntaje_inicial":"{a} · puntuació inicial",
@@ -3810,14 +3866,14 @@ const I18N = {
     "iniciar_partida":"Comença la partida",
     "inicio":"Inici",
     "instalar_cartascore":"Instal·la CartaScore",
-    "interrumpida":"⏸ Interrompuda",
+    "interrumpida":"⏸ En pausa",
     "ir_a_ajustes":"Ves a Configuració",
     "jose_m_perez":"Jose M. Pérez —",
     "juego":"Joc",
     "juego_con_baraja_espanola_de":"Es juga amb baralla espanyola de 40 cartes. L'objectiu és capturar cartes de la taula que sumin 15. Es juguen mans fins que algú arriba a la puntuació acordada.",
     "juego_de_cartas_con_2":"Joc de cartes amb 2 baralles estàndard (amb comodins). Es reparteixen",
     "juegos_que_apareceran_como_opciones":"Jocs que apareixeran com a opcions en crear una partida genèrica.",
-    "jugador":"＋ Jugador",
+    "jugador":"+ Jugador",
     "jugador_2":"Jugador",
     "jugadores":"Jugadors",
     "la_partida_termina_cuando_alguien":"La partida s'acaba quan algú arriba a aquesta puntuació. Guanya qui en tingui",
@@ -4076,11 +4132,11 @@ const DEF_CUSTOM_GAMES = [
 
 const DEF_GTS = [
   {id:'carioca',name:'Carioca',mode:'fixed',icon:'🃏',desc:'10 rondas con combinaciones en orden fijo'},
-  {id:'libre',name:'Carioca Libre',mode:'libre',icon:'🎴',desc:'Combinaciones seleccionadas, en cualquier orden'},
+  {id:'libre',name:'Carioca Libre',mode:'libre',icon:'🔀',desc:'Combinaciones seleccionadas, en cualquier orden'},
   {id:'continental',name:'Continental',mode:'fixed',icon:'🎯',desc:'7 rondas clásicas en orden fijo'},
   {id:'escoba',name:'Escoba de Quince',mode:'escoba',icon:'🧹',desc:'Cartas, Oros, Settebello, Primera y Escobas — gana quien llegue primero al objetivo',defaultTarget:11},
   {id:'rondas_fijas',name:'Rondas fijas',mode:'rounds',icon:'🔢',desc:'Número fijo de rondas; gana quien tenga menos puntos al final',defaultRounds:10},
-  {id:'llega_pierde',name:'Llega a X — pierde',mode:'score_low',icon:'🎯',desc:'Gana quien tenga menos puntos cuando alguien alcanza el límite',defaultTarget:100},
+  {id:'llega_pierde',name:'Llega a X — pierde',mode:'score_low',icon:'📉',desc:'Gana quien tenga menos puntos cuando alguien alcanza el límite',defaultTarget:100},
   {id:'llega_gana',name:'Llega a X — gana',mode:'score_high',icon:'🏆',desc:'Gana el primero en llegar al puntaje objetivo',defaultTarget:100},
   {id:'vidas',name:'Vidas',mode:'lives',icon:'❤️',desc:'Cada jugador tiene N vidas; pierde una al superar el límite de puntos',defaultLives:3,defaultTarget:100},
   // {id:'truco',name:'Truco',mode:'truco',icon:'♠️',desc:'Dos equipos — Nosotros vs Ellos — hasta el puntaje objetivo'}, // deshabilitado temporalmente
@@ -7204,6 +7260,25 @@ const AppDef={
 // datos recibidos de la mesa y sin controles de edición. Nunca guarda nada en este teléfono,
 // salvo la lista de mesas recientes.
 // ═══════════════════════════════════════
+
+// Directiva v-activate: hace usable con teclado un elemento clicable que no es un botón
+// (foco con Tab, Enter/Espacio = clic) y le da rol de botón salvo en celdas de tabla.
+const vActivate={
+  mounted(el,b){ vActivate.apply(el,b); },
+  updated(el,b){ vActivate.apply(el,b); },
+  apply(el,b){
+    const on=b.value!==false;
+    if(on){
+      if(!el.hasAttribute('tabindex')) el.setAttribute('tabindex','0');
+      if(el.tagName!=='TD'&&!el.hasAttribute('role')) el.setAttribute('role','button');
+      if(!el._act){ el._act=e=>{ if((e.key==='Enter'||e.key===' ')&&e.target===el){ e.preventDefault(); el.click(); } }; el.addEventListener('keydown',el._act); }
+    } else {
+      if(el.getAttribute('tabindex')==='0') el.removeAttribute('tabindex');
+      if(el._act){ el.removeEventListener('keydown',el._act); el._act=null; }
+    }
+  },
+  unmounted(el){ if(el._act) el.removeEventListener('keydown',el._act); },
+};
 const MESA_BOARD_TPL=(()=>{
   const el=document.getElementById('game-board');
   return el?el.outerHTML.replace(/\sv-else(="")?/,' v-if="hasGame"'):'';
@@ -7303,6 +7378,7 @@ const MesaViewer=(function(){
       mounted(){},
     };
     app=Vue.createApp(def);
+    app.directive('activate',vActivate);
     h.hidden=false;
     vm=app.mount(h);
     document.body.classList.add('mesa-open');
@@ -7330,7 +7406,21 @@ const MesaViewer=(function(){
 })();
 
 // Referencia a la instancia raíz (la usa el registro del service worker)
-window.cartaVm = createApp(AppDef).mount('#app');
+window.cartaVm = createApp(AppDef).directive('activate',vActivate).mount('#app');
+// Etiquetas de formulario: asocia cada .field-label con el campo de su mismo bloque (nombre accesible)
+(()=>{
+  let n=0;
+  const link=()=>{
+    document.querySelectorAll('.field > label.field-label:not([for])').forEach(l=>{
+      const f=l.parentElement.querySelector('input,select,textarea');
+      if(!f) return;
+      if(!f.id) f.id='fld-'+(++n);
+      l.htmlFor=f.id;
+    });
+  };
+  new MutationObserver(link).observe(document.body,{childList:true,subtree:true});
+  link();
+})();
 // Mostrar app una vez Vue montó
 const appEl = document.getElementById('app');
 if (appEl) appEl.style.display = '';
@@ -7368,3 +7458,5 @@ if ('serviceWorker' in navigator) {
   });
 }
 </script>
+</body>
+</html>
