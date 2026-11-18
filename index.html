@@ -385,7 +385,16 @@ body.mesa-open{overflow:hidden}
 }
 .gt-info-btn:active{background:var(--green-lt);color:var(--green-text);border-color:var(--green-acc)}
 /* ── RULES MODAL ── */
-.rules-body{max-height:55vh;overflow-y:auto;padding-right:2px;margin-bottom:4px}
+.rules-body{padding-right:2px;margin-bottom:4px}
+.rules-overlay{align-items:stretch}
+.rules-sheet{display:flex;flex-direction:column;height:100vh;height:100dvh;max-height:none;border-radius:0;padding:0;overflow:hidden}
+.rules-hdr{flex:none;display:flex;align-items:center;gap:8px;background:var(--felt-dark);color:#fff;min-height:var(--hdr-h);padding:max(8px,env(safe-area-inset-top)) 8px 8px 16px}
+.rules-hdr-title{flex:1;font-family:var(--ff-display);font-size:18px;font-weight:700;line-height:1.25;color:#fff;margin:0}
+.rules-hdr-x{flex:none;width:44px;height:44px;border-radius:50%;border:none;background:rgba(255,255,255,.16);color:#fff;font-size:20px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.rules-hdr-x:hover{background:rgba(255,255,255,.26)}
+.rules-hdr-x:focus-visible{outline:2px solid var(--gold-lt);outline-offset:2px}
+.rules-scroll{flex:1;overflow-y:auto;padding:16px 16px 8px;-webkit-overflow-scrolling:touch}
+.rules-actions{flex:none;display:flex;flex-direction:column;gap:8px;padding:10px 16px max(16px,env(safe-area-inset-bottom));border-top:1px solid var(--border);background:var(--surface)}
 .rules-intro{font-size:13px;color:var(--text);line-height:1.65;margin-bottom:16px;padding:10px 12px;background:var(--bg);border-radius:10px}
 .rules-section-title{font-size:14px;font-weight:600;color:var(--text);margin:14px 0 8px}
 .rules-combo-row{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--border);font-size:14px}
@@ -1584,13 +1593,16 @@ textarea{vertical-align:top} /* evita hueco bajo textarea en modo estándar */
   </div>
 
   <!-- ===== RULES MODAL ===== -->
-  <div class="overlay" v-if="rulesModal" @click.self="rulesModal=null">
-    <div class="modal">
-      <div class="modal-pull"></div>
+  <div class="overlay rules-overlay" v-if="rulesModal" @click.self="rulesModal=null">
+    <div class="modal rules-sheet" role="dialog" aria-modal="true" aria-labelledby="rules-title">
+      <header class="rules-hdr">
+        <h2 id="rules-title" class="rules-hdr-title">{{ t({carioca:'reglas_carioca',continental:'reglas_continental',libre:'reglas_carioca_libre',escoba:'reglas_escoba_de_quince'}[rulesModal]) }}</h2>
+        <button class="rules-hdr-x" @click="rulesModal=null" :aria-label="t('cerrar')">✕</button>
+      </header>
+      <div class="rules-scroll">
 
       <!-- Carioca (fixed) -->
       <template v-if="rulesModal==='carioca'">
-        <h2 class="modal-title">{{ t('reglas_carioca') }}</h2>
         <div class="rules-body">
           <p class="rules-intro">{{ ' '+t('juego_de_cartas_con_2')+' ' }}<strong>{{ t('12_cartas') }}</strong>{{ ' '+t('a_cada_jugador_se_juega')+' ' }}<strong>{{ t('orden_fijo') }}</strong>{{ t('hay_que_completar_la_combinacion')+' ' }}</p>
           <div class="rules-section-title">{{ t('rondas') }}</div>
@@ -1608,7 +1620,6 @@ textarea{vertical-align:top} /* evita hueco bajo textarea en modo estándar */
 
       <!-- Continental -->
       <template v-else-if="rulesModal==='continental'">
-        <h2 class="modal-title">{{ t('reglas_continental') }}</h2>
         <div class="rules-body">
           <p class="rules-intro">{{ ' '+t('juego_de_cartas_con_2')+' ' }}<strong>{{ t('12_cartas') }}</strong>{{ ' '+t('a_cada_jugador_se_juega_2')+' ' }}<strong>{{ t('7_rondas') }}</strong>{{ ' '+t('con_combinaciones_en_orden_fijo')+' ' }}</p>
           <div class="rules-section-title">{{ t('rondas') }}</div>
@@ -1626,7 +1637,6 @@ textarea{vertical-align:top} /* evita hueco bajo textarea en modo estándar */
 
       <!-- Carioca Libre -->
       <template v-else-if="rulesModal==='libre'">
-        <h2 class="modal-title">{{ t('reglas_carioca_libre') }}</h2>
         <div class="rules-body">
           <p class="rules-intro">{{ ' '+t('variante_libre_del_carioca_cada')+' ' }}<strong>{{ t('en_el_orden_que_prefiera') }}</strong>{{ t('no_hay_una_secuencia_fija')+' ' }}</p>
           <div class="rules-section-title">{{ t('dinamica') }}</div>
@@ -1644,7 +1654,6 @@ textarea{vertical-align:top} /* evita hueco bajo textarea en modo estándar */
 
       <!-- Escoba de Quince -->
       <template v-else-if="rulesModal==='escoba'">
-        <h2 class="modal-title">{{ t('reglas_escoba_de_quince') }}</h2>
         <div class="rules-body">
           <p class="rules-intro">{{ t('juego_con_baraja_espanola_de') }}</p>
           <div class="rules-section-title">{{ t('puntos_por_mano') }}</div>
@@ -1658,7 +1667,8 @@ textarea{vertical-align:top} /* evita hueco bajo textarea en modo estándar */
         </div>
       </template>
 
-      <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px">
+      </div>
+      <div class="rules-actions">
         <button class="btn btn-primary btn-block" @click="rulesModal=null">{{ t('entendido') }}</button>
         <button v-if="rulesModal!=='escoba'" class="btn btn-ghost btn-sm" style="width:100%;font-size:12px;color:var(--muted)" @click="rulesModal=null;nav('settings');stab='combos'">{{ t('editar_combinaciones_en_ajustes') }}</button>
       </div>
