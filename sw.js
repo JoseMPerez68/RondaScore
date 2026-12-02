@@ -1,12 +1,14 @@
 // ── CARTASCORE SERVICE WORKER ──
 // Cambiar CACHE_VERSION con cada deploy para forzar actualización
-const CACHE_VERSION = 'cartascore-v5';
+const CACHE_VERSION = 'cartascore-v6';
 const ASSETS = [
   './',
   './index.html',
   './manifest.json',
   './icon-192.png',
   './icon-512.png',
+  './icon-maskable-192.png',
+  './icon-maskable-512.png',
   './vue.global.prod.min.js',
   './fonts/dm-sans-latin.woff2',
   './fonts/playfair-display-700-latin.woff2',
