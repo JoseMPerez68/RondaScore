@@ -202,6 +202,10 @@ h2.sec-hdr-title{margin:0}
 .mesa-recent{display:flex;flex-direction:column;align-items:flex-start;width:100%;padding:10px 12px;margin-bottom:6px;border-radius:10px;border:1px solid var(--border);background:var(--surface);color:var(--text);cursor:pointer;text-align:left;font-family:var(--ff-ui)}
 .mesa-recent-name{font-size:14px;font-weight:600}
 .mesa-recent-meta{font-size:12px;color:var(--muted);margin-top:2px}
+.rcv-item{display:flex;align-items:stretch;gap:6px;margin-bottom:6px}
+.rcv-item .mesa-recent{flex:1;margin-bottom:0;min-width:0}
+.rcv-item .mesa-recent-name{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rcv-del{flex:0 0 44px;border-radius:10px;border:1px solid var(--border);background:var(--surface);color:var(--muted);font-size:18px;cursor:pointer}
 #mesa-root:not([hidden]){position:fixed;inset:0;z-index:600;background:var(--bg);max-width:430px;margin:0 auto;overflow-y:auto;overscroll-behavior:contain}
 body.mesa-open{overflow:hidden}
 .mesa-ov{min-height:100%;display:flex;flex-direction:column}
@@ -2004,6 +2008,21 @@ textarea{vertical-align:top} /* evita hueco bajo textarea en modo estándar */
       <!-- Ver la mesa compartida de otro jugador -->
       <button v-if="mesaEnabled" class="link-btn mesa-join-link" @click="mesaOpenJoin">{{ t('mesa_ver_enlace') }}</button>
 
+      <!-- Partidas compartidas que se han abierto en este teléfono (se guardan para volver a verlas) -->
+      <template v-if="mesaEnabled&&mesaReceived.length">
+        <div class="sec-hdr">
+          <h2 class="sec-hdr-title">{{ t('recibidas_titulo') }}</h2>
+        </div>
+        <div v-for="r in mesaReceived" :key="r.c" class="rcv-item">
+          <button class="mesa-recent" @click="mesaJoinGo(r.c)">
+            <span class="mesa-recent-name">📡 {{ r.n||r.c }}</span>
+            <span class="mesa-recent-meta">{{ r.c }} · {{ mesaAgo(r.t) }}{{ r.s==='f'?' · '+t('mesa_terminada'):r.s==='p'?' · '+t('mesa_en_pausa'):'' }}</span>
+          </button>
+          <button class="rcv-del" :aria-label="t('recibida_quitar',{name:r.n||r.c})" :title="t('recibida_quitar',{name:r.n||r.c})" @click="mesaRemoveReceived(r)">✕</button>
+        </div>
+        <div style="height:10px"></div>
+      </template>
+
 
       <!-- Recent history -->
       <template v-if="finishedGames.length>0">
@@ -3070,6 +3089,11 @@ const I18N = {
     "mesa_ver_btn":"Ver",
     "mesa_codigo_invalido":"El código tiene 6 caracteres (letras y números).",
     "mesa_recientes":"Mesas recientes",
+    "recibidas_titulo":"Partidas recibidas",
+    "recibida_quitar":"Quitar {name} de partidas recibidas",
+    "recibida_quitar_confirm":"¿Quitar «{name}» de las partidas recibidas? Solo se borra de este teléfono; la partida de quien anota no cambia.",
+    "mesa_copia_guardada":"Copia guardada",
+    "mesa_copia_sin_vivo":"Última copia guardada · ya no se comparte en vivo",
     "mesa_hace_min":"hace {n} min",
     "mesa_hace_h":"hace {n} h",
     "mesa_hace_d":"hace {n} {n:día|días}",
@@ -3603,6 +3627,11 @@ const I18N = {
     "mesa_ver_btn":"Veure",
     "mesa_codigo_invalido":"El codi té 6 caràcters (lletres i números).",
     "mesa_recientes":"Taules recents",
+    "recibidas_titulo":"Partides rebudes",
+    "recibida_quitar":"Treu {name} de les partides rebudes",
+    "recibida_quitar_confirm":"Vols treure «{name}» de les partides rebudes? Només s'esborra d'aquest telèfon; la partida de qui anota no canvia.",
+    "mesa_copia_guardada":"Còpia desada",
+    "mesa_copia_sin_vivo":"Última còpia desada · ja no es comparteix en directe",
     "mesa_hace_min":"fa {n} min",
     "mesa_hace_h":"fa {n} h",
     "mesa_hace_d":"fa {n} {n:dia|dies}",
@@ -4136,6 +4165,11 @@ const I18N = {
     "mesa_ver_btn":"View",
     "mesa_codigo_invalido":"The code has 6 characters (letters and numbers).",
     "mesa_recientes":"Recent tables",
+    "recibidas_titulo":"Received games",
+    "recibida_quitar":"Remove {name} from received games",
+    "recibida_quitar_confirm":"Remove “{name}” from received games? It is only deleted from this phone; the scorekeeper's game doesn't change.",
+    "mesa_copia_guardada":"Saved copy",
+    "mesa_copia_sin_vivo":"Last saved copy · no longer shared live",
     "mesa_hace_min":"{n} min ago",
     "mesa_hace_h":"{n} h ago",
     "mesa_hace_d":"{n} {n:day|days} ago",
@@ -4821,6 +4855,44 @@ const Mesa={
   },
   saveStore(s){ try{ localStorage.setItem('cartascore_mesa',JSON.stringify(s)); }catch(e){} },
 
+  // ── Partidas recibidas: última copia de cada mesa vista, para volver a abrirla aunque se cierre
+  // la ventana, se pierda la conexión o la mesa deje de compartirse. Una entrada por código (sin duplicados).
+  // {c: código, n: nombre, t: última vez vista, s: estado, u: última actualización, d: partida en JSON}
+  RCV_KEY:'cartascore_recibidas', RCV_MAX:10,
+  received(){
+    try{
+      const raw=localStorage.getItem(this.RCV_KEY);
+      if(raw===null){
+        // Primera vez: se incorporan las "mesas recientes" de versiones anteriores (sin copia)
+        return this.store().recent.filter(r=>r&&this.validCode(r.c)).map(r=>({c:r.c,n:String(r.n||'').slice(0,40),t:+r.t||0,s:'a',u:0,d:null}));
+      }
+      const a=JSON.parse(raw);
+      if(!Array.isArray(a)) return [];
+      return a.filter(r=>r&&typeof r==='object'&&this.validCode(r.c)).slice(0,this.RCV_MAX).map(r=>({
+        c:r.c, n:String(r.n||'').slice(0,40), t:+r.t||0, s:['a','p','f'].includes(r.s)?r.s:'a', u:+r.u||0,
+        d:typeof r.d==='string'&&r.d.length<=MESA_MAX_D?r.d:null,
+      }));
+    }catch(e){ return []; }
+  },
+  saveReceived(a){
+    // Si no cabe en el almacenamiento, se descartan las más antiguas
+    for(let list=a.slice(0,this.RCV_MAX);;list=list.slice(0,-1)){
+      try{ localStorage.setItem(this.RCV_KEY,JSON.stringify(list)); return; }catch(e){ if(!list.length) return; }
+    }
+  },
+  keepReceived(code,name,node){
+    if(!this.validCode(code)) return;
+    const a=this.received();
+    const old=a.find(r=>r.c===code);
+    const e={c:code, n:String(name||(old&&old.n)||'').slice(0,40), t:Date.now(),
+      s:node&&['a','p','f'].includes(node.s)?node.s:(old?old.s:'a'),
+      u:node&&typeof node.u==='number'?node.u:(old?old.u:0),
+      d:node&&typeof node.d==='string'&&node.d.length<=MESA_MAX_D?node.d:(old?old.d:null)};
+    this.saveReceived([e,...a.filter(r=>r.c!==code)]);
+  },
+  getReceived(code){ return this.received().find(r=>r.c===code)||null; },
+  removeReceived(code){ this.saveReceived(this.received().filter(r=>r.c!==code)); },
+
   // ── Identidad anónima (Firebase Authentication por REST) ──
   _tok:null, _tokExp:0, _tokP:null,
   token(){
@@ -5167,7 +5239,8 @@ const AppDef={
       return Mesa.store().owned[this.game.id]||null;
     },
     mesaQR(){ return this.mesaCode?QR.svgPath(Mesa.link(this.mesaCode)):null; },
-    mesaRecent(){ this.mesaTick; return Mesa.store().recent.slice(0,5); },
+    mesaReceived(){ this.mesaTick; return Mesa.received(); },
+    mesaRecent(){ return this.mesaReceived.slice(0,5); },
 
     // ── Estado de partida / modo ──
     hasGame(){ return !!this.game && this.game.status==='active'; },
@@ -7115,6 +7188,7 @@ const AppDef={
       const owned=Object.values(Mesa.store().owned);
       if(Mesa.enabled()) owned.forEach(c=>Mesa.remove(c).catch(()=>{}));
       localStorage.removeItem('cartascore_mesa');
+      localStorage.removeItem('cartascore_recibidas');
       localStorage.removeItem('cartascore_v1');
       localStorage.removeItem('cartascore_prefs');
       localStorage.removeItem('cartascore_theme');
@@ -7559,6 +7633,11 @@ const AppDef={
       this.mesaJoin=null;
       MesaViewer.open(code,this.lang);
     },
+    mesaRemoveReceived(r){
+      this.confirmDlg={msg:this.t('recibida_quitar_confirm',{name:r.n||r.c}),ok:()=>{
+        Mesa.removeReceived(r.c); this.mesaTick++; this.confirmDlg=null;
+      }};
+    },
     mesaAgo(ts){
       const m=Math.max(0,Math.round((Date.now()-ts)/60000));
       if(m<60) return this.t('mesa_hace_min',{n:m});
@@ -7878,10 +7957,20 @@ const MesaViewer=(function(){
     try{ sessionStorage.removeItem('cartascore_watch'); }catch(e){}
     if(window.cartaVm) window.cartaVm.mesaTick++;
   }
-  function remember(code,name){
+  function remember(code,name,node){
     const st=Mesa.store();
     st.recent=[{c:code,n:String(name||'').slice(0,40),t:Date.now()},...st.recent.filter(r=>r&&r.c!==code)].slice(0,5);
     Mesa.saveStore(st);
+    Mesa.keepReceived(code,name,node);
+  }
+  // Muestra una partida (ya saneada) en la vista de solo lectura
+  function show(m){
+    vm.players=m.players;
+    vm.combos=m.combos;
+    vm.localizeDefaults();
+    vm.game={...m.game,status:'active'};
+    vm.mvS=m.s; vm.mvU=m.u; vm.mvNow=Date.now();
+    vm.mvState='live';
   }
   function open(code,lang){
     close();
@@ -7893,14 +7982,16 @@ const MesaViewer=(function(){
       data(){
         const d=AppDef.data.call(this);
         return Object.assign(d,{ro:true,view:'game',lang:I18N[lang]?lang:d.lang,
-          mvCode:code, mvState:'loading', mvS:'a', mvU:0, mvConn:'live', mvNow:Date.now(),
+          mvCode:code, mvState:'loading', mvS:'a', mvU:0, mvConn:'live', mvNow:Date.now(), mvSaved:false, mvGone:false,
           mvAndroid:/Android/i.test(navigator.userAgent), mvBrowserAndroid:/Android/i.test(navigator.userAgent)&&!Mesa.isApp(), mvIntent:Mesa.intentLink(code), mvPlay:MESA_CFG.playUrl});
       },
       computed:{
         ...AppDef.computed,
         mvTitle(){ return this.hasGame?this.activeGameName:'CartaScore'; },
-        mvKind(){ return this.mvConn!=='live'||this.mvS!=='a'?'wait':'live'; },
+        mvKind(){ return this.mvGone||this.mvConn!=='live'||this.mvS!=='a'?'wait':'live'; },
         mvStatus(){
+          if(this.mvGone) return '📦 '+this.t('mesa_copia_sin_vivo');
+          if(this.mvSaved&&this.mvConn!=='live') return '📦 '+this.t('mesa_copia_guardada')+' · '+this.t('mesa_reconectando');
           if(this.mvConn!=='live') return '⏳ '+this.t('mesa_reconectando');
           if(this.mvS==='p') return '⏸ '+this.t('mesa_en_pausa');
           if(this.mvS==='f'){
@@ -7930,6 +8021,10 @@ const MesaViewer=(function(){
     if(!Mesa.enabled()){ vm.mvState='disabled'; return; }
     if(MESA_CFG.requireApp&&!Mesa.isApp()){ vm.mvState='gate'; return; }
     if(typeof gtag==='function') gtag('event','table_viewed');
+    // Copia guardada: se muestra al instante (también sin conexión) mientras llega la versión en vivo
+    const saved=Mesa.getReceived(code);
+    const savedM=saved&&saved.d?mesaSanitize({d:saved.d,s:saved.s,u:saved.u}):null;
+    if(savedM){ show(savedM); vm.mvSaved=true; vm.mvConn='reconnecting'; }
     tick=setInterval(()=>{ if(vm) vm.mvNow=Date.now(); },30000);
     stop=Mesa.watch(code,ev=>{
       if(!vm) return;
@@ -7937,14 +8032,14 @@ const MesaViewer=(function(){
       vm.mvConn='live';
       if(ev.node&&typeof ev.node.v==='number'&&ev.node.v>MESA_V){ vm.mvState='old'; return; }
       const m=mesaSanitize(ev.node);
-      if(!m){ vm.mvState='missing'; vm.game=null; return; }
-      vm.players=m.players;
-      vm.combos=m.combos;
-      vm.localizeDefaults();
-      vm.game={...m.game,status:'active'};
-      vm.mvS=m.s; vm.mvU=m.u; vm.mvNow=Date.now();
-      vm.mvState='live';
-      remember(code,vm.activeGameName);
+      if(!m){
+        // Ya no se comparte (caducó o se dejó de compartir): se queda la última copia guardada
+        if(savedM){ vm.mvGone=true; Mesa.keepReceived(code,saved.n,null); return; }
+        vm.mvState='missing'; vm.game=null; return;
+      }
+      show(m);
+      vm.mvSaved=false; vm.mvGone=false;
+      remember(code,vm.activeGameName,ev.node);
     });
   }
   return {open,close,isOpen:()=>!!app};
