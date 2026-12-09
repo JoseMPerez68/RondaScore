@@ -1,6 +1,6 @@
 // ── CARTASCORE SERVICE WORKER ──
 // Cambiar CACHE_VERSION con cada deploy para forzar actualización
-const CACHE_VERSION = 'cartascore-v6';
+const CACHE_VERSION = 'cartascore-v7';
 const ASSETS = [
   './',
   './index.html',
