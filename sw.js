@@ -1,7 +1,7 @@
 // ── CARTASCORE SERVICE WORKER ──
 // Cambiar el número con cada publicación, igual que APP_VERSION en index.html (ver PUBLICAR.md)
 const CACHE_PREFIX = 'cartascore-';
-const CACHE_VERSION = CACHE_PREFIX + 'v12';
+const CACHE_VERSION = CACHE_PREFIX + 'v13';
 // Con mala señal, tiempo máximo de espera antes de abrir la copia guardada
 const NETWORK_WAIT_MS = 2500;
 // Los archivos que no son páginas se guardan para siempre dentro de su versión: si cambia el contenido
