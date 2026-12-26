@@ -5,7 +5,7 @@ async function loadApp(page) {
   await page.goto(APP_URL, { waitUntil: 'domcontentloaded' });
   await page.evaluate(() => localStorage.clear());
   await page.reload({ waitUntil: 'domcontentloaded' });
-  await page.waitForTimeout(2000);
+  await page.waitForFunction(() => window.cartaVm);
   // Cerrar cookie banner si aparece
   const cookieBtn = page.locator('button:has-text("Solo necesarias")');
   if (await cookieBtn.count() > 0) await cookieBtn.click();
