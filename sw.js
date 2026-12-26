@@ -1,7 +1,7 @@
 // ── CARTASCORE SERVICE WORKER ──
 // Cambiar el número con cada publicación, igual que APP_VERSION en index.html (ver PUBLICAR.md)
 const CACHE_PREFIX = 'cartascore-';
-const CACHE_VERSION = CACHE_PREFIX + 'v13';
+const CACHE_VERSION = CACHE_PREFIX + 'v14';
 // Con mala señal, tiempo máximo de espera antes de abrir la copia guardada
 const NETWORK_WAIT_MS = 2500;
 // Los archivos que no son páginas se guardan para siempre dentro de su versión: si cambia el contenido
@@ -14,7 +14,7 @@ const ASSETS = [
   './icon-512.png',
   './icon-maskable-192.png',
   './icon-maskable-512.png',
-  './vue-3.4.21.global.prod.min.js',
+  './vue-3.4.21.runtime.global.prod.min.js',
   './fonts/dm-sans-latin.woff2',
   './fonts/playfair-display-700-latin.woff2',
 ];
