@@ -1260,6 +1260,25 @@ textarea{vertical-align:top} /* evita hueco bajo textarea en modo estándar */
     </div>
   </div>
 
+  <!-- ===== CARIOCA LIBRE: ALGUIEN COMPLETÓ TODO ===== -->
+  <div class="overlay" v-if="libreAsk">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="libre-end-title" style="border-radius:22px;margin:auto">
+      <h2 class="modal-title" id="libre-end-title">🎉 {{ t('libre_fin_titulo') }}</h2>
+      <template v-if="libreAsk.all">
+        <p class="modal-hint">{{ t('libre_fin_todos') }}</p>
+        <button class="btn btn-primary btn-block" @click="chooseLibreEnd('all')">{{ t('libre_fin_terminar') }}</button>
+      </template>
+      <template v-else>
+        <p class="modal-hint">{{ t('libre_fin_texto',{names:pNames(libreAsk.done),n:libreAsk.done.length}) }}</p>
+        <button class="btn btn-primary btn-block" @click="chooseLibreEnd('first')">{{ t('libre_fin_terminar') }}</button>
+        <p class="modal-hint" style="margin:6px 0 16px">{{ libreAsk.done.length>1?t('libre_fin_gana_menos_entre',{names:pNames(libreAsk.done)}):t('libre_fin_gana',{name:pName(libreAsk.done[0])}) }}</p>
+        <button class="btn btn-ghost btn-block" @click="chooseLibreEnd('all')">{{ t('libre_fin_seguir') }}</button>
+        <p class="modal-hint" style="margin:6px 0 0">{{ t('libre_fin_gana_menos') }}</p>
+      </template>
+      <button class="link-btn" style="display:block;margin:16px auto 0" @click="libreLater=libreKey">{{ t('libre_fin_despues') }}</button>
+    </div>
+  </div>
+
   <!-- ===== EDIT START SCORE DIALOG ===== -->
   <div class="overlay" v-if="editStartScoreDlg" @click.self="editStartScoreDlg=null">
     <div class="modal" style="border-radius:22px;margin:auto">
@@ -3252,7 +3271,15 @@ const I18N = {
     "confirm_exit_setup":"¿Salir de la configuración? Se perderán los cambios.",
     "confirm_finish_lives":"¿Terminar la partida ahora? Ganador: {name} con {n} {n:vida restante|vidas restantes}.",
     "confirm_finish_pts":"¿Terminar la partida ahora? Ganador: {name} con {pts} puntos.",
-    "confirm_libre_done":"🎉 ¡{name} completó todas las combinaciones! ¿Terminar la partida?",
+    "libre_fin_titulo":"¡Combinaciones completas!",
+    "libre_fin_texto":"{names} ya las {n:completó|completaron}. ¿La partida termina aquí o sigue?",
+    "libre_fin_todos":"Todos completaron sus combinaciones. Gana quien tenga menos puntos.",
+    "libre_fin_terminar":"Terminar la partida",
+    "libre_fin_gana":"Gana {name}.",
+    "libre_fin_gana_menos_entre":"Gana quien tenga menos puntos entre {names}.",
+    "libre_fin_seguir":"Seguir hasta que todos completen",
+    "libre_fin_gana_menos":"Al final gana quien tenga menos puntos.",
+    "libre_fin_despues":"Todavía no: falta marcar o anotar",
     "confirm_reset_combos":"¿Restaurar todas las combinaciones a los valores predeterminados? Se perderán las combinaciones personalizadas.",
     "confirmar":"Confirmar",
     "consentimiento":"consentimiento",
@@ -3298,7 +3325,7 @@ const I18N = {
     "ej_dos_trios_y_una":"Ej: Dos tríos y una escalera",
     "el":"El",
     "el_1_reparte_en_la":"El 1° reparte en la primera mano · arrastra para reordenar",
-    "el_juego_termina_cuando_todos":"El juego termina cuando todos los jugadores han completado todas las combinaciones elegidas.",
+    "el_juego_termina_cuando_todos":"Cuando alguien completa todas las combinaciones elegidas, la app pregunta si la partida termina ahí o sigue hasta que todos completen.",
     "el_tratamiento_de_datos_de":"El tratamiento de datos de uso se basa en tu",
     "elige_las_rondas_a_jugar":"Elige las rondas a jugar",
     "elige_que_combinaciones_incluir":"Elige qué combinaciones incluir",
@@ -3808,7 +3835,15 @@ const I18N = {
     "confirm_exit_setup":"Vols sortir de la configuració? Es perdran els canvis.",
     "confirm_finish_lives":"Vols acabar la partida ara? Guanyador: {name} amb {n} {n:vida restant|vides restants}.",
     "confirm_finish_pts":"Vols acabar la partida ara? Guanyador: {name} amb {pts} punts.",
-    "confirm_libre_done":"🎉 {name} ha completat totes les combinacions! Vols acabar la partida?",
+    "libre_fin_titulo":"Combinacions completes!",
+    "libre_fin_todos":"Tothom ha completat les seves combinacions. Guanya qui tingui menys punts.",
+    "libre_fin_terminar":"Acabar la partida",
+    "libre_fin_gana":"Guanya {name}.",
+    "libre_fin_gana_menos_entre":"Guanya qui tingui menys punts entre {names}.",
+    "libre_fin_seguir":"Continuar fins que tothom completi",
+    "libre_fin_gana_menos":"Al final guanya qui tingui menys punts.",
+    "libre_fin_despues":"Encara no: falta marcar o anotar",
+    "libre_fin_texto":"{names} ja les {n:ha|han} completat. La partida s'acaba aquí o continua?",
     "confirm_reset_combos":"Vols restaurar totes les combinacions als valors predeterminats? Es perdran les combinacions personalitzades.",
     "confirmar":"Confirma",
     "consentimiento":"consentiment",
@@ -3854,7 +3889,7 @@ const I18N = {
     "ej_dos_trios_y_una":"Ex.: Dos trios i una escala",
     "el":"El",
     "el_1_reparte_en_la":"El 1r reparteix a la primera mà · arrossega per reordenar",
-    "el_juego_termina_cuando_todos":"El joc s'acaba quan tots els jugadors han completat totes les combinacions triades.",
+    "el_juego_termina_cuando_todos":"Quan algú completa totes les combinacions triades, l'app pregunta si la partida s'acaba aquí o continua fins que tothom completi.",
     "el_tratamiento_de_datos_de":"El tractament de les dades d'ús es basa en el teu",
     "elige_las_rondas_a_jugar":"Tria les rondes que es jugaran",
     "elige_que_combinaciones_incluir":"Tria quines combinacions s'inclouen",
@@ -4363,7 +4398,15 @@ const I18N = {
     "confirm_exit_setup":"Leave setup? Your changes will be lost.",
     "confirm_finish_lives":"End the game now? Winner: {name} with {n} {n:life left|lives left}.",
     "confirm_finish_pts":"End the game now? Winner: {name} with {pts} points.",
-    "confirm_libre_done":"🎉 {name} completed all the combinations! End the game?",
+    "libre_fin_titulo":"All combinations completed!",
+    "libre_fin_todos":"Everyone has completed their combinations. The lowest score wins.",
+    "libre_fin_terminar":"End the game",
+    "libre_fin_gana":"{name} wins.",
+    "libre_fin_gana_menos_entre":"The lowest score among {names} wins.",
+    "libre_fin_seguir":"Keep playing until everyone completes",
+    "libre_fin_gana_menos":"The lowest score at the end wins.",
+    "libre_fin_despues":"Not yet: still marking or scoring",
+    "libre_fin_texto":"{names} {n:has|have} completed them. Does the game end here or go on?",
     "confirm_reset_combos":"Restore all combinations to the defaults? Custom combinations will be lost.",
     "confirmar":"Confirm",
     "consentimiento":"consent",
@@ -4409,7 +4452,7 @@ const I18N = {
     "ej_dos_trios_y_una":"E.g.: Two sets and a run",
     "el":"The",
     "el_1_reparte_en_la":"Player 1 deals the first hand · drag to reorder",
-    "el_juego_termina_cuando_todos":"The game ends when every player has completed all the chosen combinations.",
+    "el_juego_termina_cuando_todos":"When someone completes all the chosen combinations, the app asks whether the game ends there or continues until everyone completes them.",
     "el_tratamiento_de_datos_de":"Processing of usage data is based on your",
     "elige_las_rondas_a_jugar":"Choose the rounds to play",
     "elige_que_combinaciones_incluir":"Choose which combinations to include",
@@ -4879,6 +4922,11 @@ function bestBy(pids,points,high){
   const best=(high?Math.max:Math.min)(...pids.map(pid=>points[pid]||0));
   return pids.filter(pid=>(points[pid]||0)===best);
 }
+// Carioca Libre: quiénes completaron todas las combinaciones elegidas
+function libreDone(g,pids){
+  if(!g.cIds.length) return [];
+  return pids.filter(pid=>g.cIds.every(cid=>((g.doneMap||{})[pid]||[]).includes(cid)));
+}
 // Ganadores si la partida llegó a su final, o null si sigue
 function gameResult(g,pids){
   const mode=gameModeOf(g.gtId);
@@ -4889,14 +4937,18 @@ function gameResult(g,pids){
     const {livesLeft}=gameLives(g);
     over=pids.filter(pid=>livesLeft[pid]>0).length<=1;
   } else if(mode==='libre'){
-    const done=pids.filter(pid=>g.cIds.every(cid=>(g.doneMap[pid]||[]).includes(cid)));
-    return done.length?gameLeaders(g,done):null;
+    // Termina con el primero que completa o cuando completan todos, según lo que se eligió en la partida
+    const done=libreDone(g,pids);
+    if(g.libreEnd==='first'&&done.length) return gameLeaders(g,done);
+    over=g.libreEnd==='all'&&done.length===pids.length;
   } else if(g.targetScore){
     const t=gameTotals(g);
     over=pids.some(pid=>t[pid]>=g.targetScore);
   }
   return over?gameLeaders(g,pids):null;
 }
+// En Carioca Libre puede ganar quien completó primero aunque tenga más puntos: va arriba en la clasificación
+const winnerFirst=(mode,won,a,b)=>mode==='libre'?won(b)-won(a):0;
 const gameWinners=g=>g.winners&&g.winners.length>1?g.winners:[g.winner];
 
 // Limpia y acota una partida guardada o recibida (esquema fijo, longitudes máximas)
@@ -4937,6 +4989,7 @@ function sanitizeGameData(g){
     ...(Array.isArray(g.tiebreaks)?{tiebreaks:g.tiebreaks.slice(0,50).map(x=>Object.fromEntries(
       pIds.filter(pid=>x&&x[pid]!=null).map(pid=>[pid,clampScore(x[pid])])))}:{}),
     final:g.final&&typeof g.final==='object'?g.final:null,
+    ...(['first','all'].includes(g.libreEnd)?{libreEnd:g.libreEnd}:{}), // Carioca Libre: cuándo termina
     doneMap:g.doneMap&&typeof g.doneMap==='object'?g.doneMap:{},
     pauseDate:g.pauseDate?String(g.pauseDate).slice(0,30):undefined,
     targetScore:typeof g.targetScore==='number'&&g.targetScore>0?g.targetScore:null,
@@ -5375,6 +5428,7 @@ const AppDef={
       editStartScoreDlg:null, // {gameId, pid, value}
 
       // Rules modal
+      libreLater:null, // Carioca Libre: estado de la partida en que se dejó la pregunta del final para después
       rulesModal:null, // gtId ('carioca' | 'libre') when open
 
       // Theme
@@ -5584,7 +5638,7 @@ const AppDef={
       const desc = highScoreWins(scoringDir,roundsWinner);
       // Con los mismos puntos, primero quien ganó (por ejemplo, en el desempate)
       const won=p=>winners.includes(p.id)?1:0;
-      return players.sort((a,b)=>(desc?(final[b.id]||0)-(final[a.id]||0):(final[a.id]||0)-(final[b.id]||0))||won(b)-won(a));
+      return players.sort((a,b)=>winnerFirst(scoringDir,won,a,b)||(desc?(final[b.id]||0)-(final[a.id]||0):(final[a.id]||0)-(final[b.id]||0))||won(b)-won(a));
     },
 
     // Nombre a mostrar de la partida activa (prioriza gameName si existe)
@@ -5653,6 +5707,17 @@ const AppDef={
     combosDone(){
       if(!this.hasGame) return {};
       return this.game.doneMap||{};
+    },
+
+    // Carioca Libre: la pregunta del final sale de la propia partida, así no se pierde al recargar
+    libreKey(){
+      return this.hasGame?JSON.stringify([this.game.id,this.game.rounds.length,this.activePIds,this.game.doneMap]):null;
+    },
+    libreAsk(){
+      if(this.ro||!this.hasGame||!this.isLibre||this.view!=='game'||this.showRound||this.game.tie||this.libreLater===this.libreKey) return null;
+      const done=libreDone(this.game,this.activePIds);
+      const all=done.length===this.activePIds.length;
+      return done.length&&(all||!this.game.libreEnd)?{done,all}:null;
     },
 
     allCombos(){
@@ -6647,6 +6712,8 @@ const AppDef={
       const last=copy.rounds.pop();
       Object.assign(copy,{status:'active',winner:null,final:null,round:copy.rounds.length,dealerIdx:last.dealerIdx??copy.dealerIdx});
       for(const k of ['winners','tie','tiebreaks']) delete copy[k];
+      // Partidas de Carioca Libre anteriores a poder elegir: terminaban con el primero que completaba
+      if(g.status==='finished'&&!g.libreEnd&&gameModeOf(g.gtId)==='libre'&&libreDone(g,g.pIds).includes(g.winner)) copy.libreEnd='first';
 
       if(!this.game||this.game.id!==g.id){
         this.games=this.games.filter(x=>x.id!==g.id);
@@ -6823,7 +6890,8 @@ const AppDef={
       g.final=gameTotals(g);
       const retired=(g.retiredPIds||[]).map(r=>r.pid);
       const active=g.pIds.filter(pid=>!retired.includes(pid));
-      g.winner=gameLeaders(g,active.length?active:g.pIds)[0];
+      const pids=active.length?active:g.pIds;
+      g.winner=(gameResult(g,pids)||gameLeaders(g,pids))[0];
       this.editScoreDlg=null;
       this.save();
       this.showToast(this.t('toast_score_fixed'));
@@ -6837,19 +6905,15 @@ const AppDef={
       if(i>=0) arr.splice(i,1);
       else arr.push(cid);
       if(!this.game.doneMap[pid]) this.game.doneMap[pid]=arr;
+      if(!libreDone(this.game,this.activePIds).length) delete this.game.libreEnd; // se desmarcó: se volverá a preguntar
       this.save();
-
-      // Check win condition
-      const winner=this.game.pIds.find(p=>{
-        const done=this.game.doneMap[p]||[];
-        return this.game.cIds.every(c=>done.includes(c));
-      });
-      if(winner){
-        this.confirmDlg={
-          msg:this.t('confirm_libre_done',{name:this.pName(winner)}),
-          ok:()=>{ this.confirmDlg=null; this.endGame([winner]); }
-        };
-      }
+    },
+    // 'first': termina con quien ya completó. 'all': sigue hasta que completen todos.
+    chooseLibreEnd(end){
+      this.game.libreEnd=end;
+      const winners=gameResult(this.game,this.activePIds);
+      if(winners) this.finishGame(winners);
+      else this.save();
     },
 
     // ── JUGADORES ──
@@ -7030,7 +7094,7 @@ const AppDef={
       const wantsHigh=highScoreWins(gtMode,g.roundsWinner);
       const final=g.final||{};
       const won=pid=>gameWinners(g).includes(pid)?1:0;
-      const sorted=[...g.pIds].sort((a,b)=>(wantsHigh?(final[b]||0)-(final[a]||0):(final[a]||0)-(final[b]||0))||won(b)-won(a));
+      const sorted=[...g.pIds].sort((a,b)=>winnerFirst(gtMode,won,a,b)||(wantsHigh?(final[b]||0)-(final[a]||0):(final[a]||0)-(final[b]||0))||won(b)-won(a));
 
       // calcular alto total
       const CHART_H=120;
@@ -7503,7 +7567,7 @@ const AppDef={
       }
       const f=g.final||{};
       const desc=highScoreWins(mode,g.roundsWinner);
-      return players.sort((a,b)=>(desc?(f[b.id]||0)-(f[a.id]||0):(f[a.id]||0)-(f[b.id]||0))||won(b)-won(a));
+      return players.sort((a,b)=>winnerFirst(mode,won,a,b)||(desc?(f[b.id]||0)-(f[a.id]||0):(f[a.id]||0)-(f[b.id]||0))||won(b)-won(a));
     },
 
     // ── BACKUP: exportar / importar ──
