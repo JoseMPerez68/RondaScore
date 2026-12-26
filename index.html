@@ -3618,6 +3618,8 @@ const I18N = {
     "toast_sigue_empate":"Sigue el empate",
     "corregir_ultima_ronda":"Corregir última ronda",
     "confirm_finish_empate":"¿Terminar la partida ahora? Hay empate entre {names}.",
+    "confirm_correccion_fin":"Con esta corrección la partida llega a su final. Gana {names}. ¿Terminar ahora? Cancela si te falta corregir algo más.",
+    "confirm_correccion_empate":"Con esta corrección la partida llega a su final, con empate entre {names}. ¿Terminar ahora? Cancela si te falta corregir algo más.",
     "toast_borrador":"Recuperamos la ronda que estabas anotando",
     "err_no_guardado":"No se pudo guardar: el almacenamiento está lleno o bloqueado. No cierres la app. Borra partidas antiguas del historial para liberar espacio.",
     "aviso_casi_lleno":"El historial ocupa mucho espacio. Exporta un backup en Ajustes y borra partidas antiguas para no quedarte sin espacio.",
@@ -4182,6 +4184,8 @@ const I18N = {
     "toast_sigue_empate":"Continua l'empat",
     "corregir_ultima_ronda":"Corregeix l'última ronda",
     "confirm_finish_empate":"Vols acabar la partida ara? Hi ha empat entre {names}.",
+    "confirm_correccion_fin":"Amb aquesta correcció la partida arriba al final. Guanya {names}. Vols acabar ara? Cancel·la si encara has de corregir res més.",
+    "confirm_correccion_empate":"Amb aquesta correcció la partida arriba al final, amb empat entre {names}. Vols acabar ara? Cancel·la si encara has de corregir res més.",
     "toast_borrador":"Hem recuperat la ronda que estaves anotant",
     "err_no_guardado":"No s'ha pogut desar: l'emmagatzematge és ple o està blocat. No tanquis l'app. Esborra partides antigues de l'historial per alliberar espai.",
     "aviso_casi_lleno":"L'historial ocupa molt d'espai. Exporta una còpia a Configuració i esborra partides antigues per no quedar-te sense espai.",
@@ -4743,6 +4747,8 @@ const I18N = {
     "toast_sigue_empate":"Still tied",
     "corregir_ultima_ronda":"Correct last round",
     "confirm_finish_empate":"End the game now? {names} are tied.",
+    "confirm_correccion_fin":"With this correction the game reaches its end. {names} wins. End it now? Cancel if you still have something else to correct.",
+    "confirm_correccion_empate":"With this correction the game reaches its end, with {names} tied. End it now? Cancel if you still have something else to correct.",
     "toast_borrador":"We recovered the round you were entering",
     "err_no_guardado":"Couldn't save: storage is full or blocked. Don't close the app. Delete old games from the history to free up space.",
     "aviso_casi_lleno":"Your history takes up a lot of space. Export a backup in Settings and delete old games so you don't run out.",
@@ -6875,6 +6881,7 @@ const AppDef={
       this.editStartScoreDlg=null;
       this.save();
       this.showToast(this.t('toast_start_fixed'));
+      this.askIfOver();
     },
 
     openEditScore(g, ri, pid){
@@ -6895,6 +6902,18 @@ const AppDef={
       this.editScoreDlg=null;
       this.save();
       this.showToast(this.t('toast_score_fixed'));
+      this.askIfOver();
+    },
+    // Tras una corrección la partida puede haber llegado a su final. Se pregunta en vez de terminarla
+    // porque puede faltar corregir otro puntaje; si se cancela, termina al guardar la próxima ronda.
+    askIfOver(){
+      if(!this.game||this.isLibre) return; // Carioca Libre no termina por puntos
+      const winners=gameResult(this.game,this.activePIds);
+      if(!winners) return;
+      this.confirmDlg={
+        msg:this.t(winners.length>1?'confirm_correccion_empate':'confirm_correccion_fin',{names:this.pNames(winners)}),
+        ok:()=>{ this.confirmDlg=null; this.finishGame(winners); }
+      };
     },
 
     // ── COMBOS LIBRE ──
