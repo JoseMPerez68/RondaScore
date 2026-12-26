@@ -1200,21 +1200,22 @@ textarea{vertical-align:top} /* evita hueco bajo textarea en modo estándar */
   <div class="winner-overlay" v-if="winnerModal">
     <div class="winner-card">
       <span class="winner-trophy">🏆</span>
-      <div class="winner-label">{{ t('ganador') }}</div>
-      <div class="winner-name">{{ pName(winnerModal.winner) }}</div>
+      <div class="winner-label">{{ winnerModal.winners.length>1?t('victoria_compartida'):t('ganador') }}</div>
+      <div class="winner-name">{{ pNames(winnerModal.winners) }}</div>
       <div class="winner-score">
-        <template v-if="winnerModal.scoringDir==='lives'">{{ ' '+t('ultimo_en_pie')+' ' }}</template>
+        <template v-if="winnerModal.scoringDir==='lives'&&winnerModal.winners.length===1&&!winnerModal.tiebreaks.length">{{ ' '+t('ultimo_en_pie')+' ' }}</template>
         <template v-else-if="winnerModal.scoringDir==='score_high'">{{ ' '+t('a_puntos',{a:(winnerModal.final[winnerModal.winner])})+' ' }}</template>
         <template v-else>{{ ' '+t('winner_meta',{n:(winnerModal.rounds),pts:(winnerModal.final[winnerModal.winner])})+' ' }}</template>
+        <div v-if="winnerModal.tiebreaks.length">{{ t('desempate') }}: {{ tiebreakText(winnerModal) }}</div>
       </div>
 
       <div class="winner-scores">
         <div v-for="(p, idx) in winnerModalPlayers" :key="p.id"
-          class="winner-score-row" :class="{first: p.id===winnerModal.winner}">
-          <span class="winner-rank">{{ idx===0 ? '🥇' : idx===1 ? '🥈' : idx===2 ? '🥉' : (idx+1)+'°' }}</span>
+          class="winner-score-row" :class="{first: winnerModal.winners.includes(p.id)}">
+          <span class="winner-rank">{{ medal(winnerModal,p.id,idx)||(idx+1)+'°' }}</span>
           <span class="av av-sm" :style="{background:p.color,flexShrink:0}" aria-hidden="true">{{ini(p.name)}}</span><span class="winner-score-name">{{ p.name }}</span>
           <span class="winner-score-val">
-            <template v-if="winnerModal.scoringDir==='lives'">{{p.id===winnerModal.winner?'❤️':'💀'}}</template>
+            <template v-if="winnerModal.scoringDir==='lives'">{{winnerModal.winners.includes(p.id)?'❤️':'💀'}}</template>
             <template v-else>{{ winnerModal.final[p.id] }}</template>
           </span>
         </div>
@@ -1226,7 +1227,36 @@ textarea{vertical-align:top} /* evita hueco bajo textarea en modo estándar */
           <button class="btn btn-muted" style="flex:1" @click="winnerModal=null; nav('history')">{{ t('historial') }}</button>
           <button class="btn btn-muted" style="flex:1" @click="winnerModal=null; openSetup()">{{ t('nueva_partida') }}</button>
         </div>
+        <button v-if="winnerModal.rounds" class="link-btn" style="margin-top:12px" @click="correctLastRound(games.find(g=>g.id===winnerModal.gameId))">{{ t('corregir_ultima_ronda') }}</button>
       </div>
+    </div>
+  </div>
+
+  <!-- ===== EMPATE ===== -->
+  <div class="overlay" v-if="hasGame&&game.tie&&view==='game'&&!showRound">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="tie-title" style="border-radius:22px;margin:auto">
+      <h2 class="modal-title" id="tie-title">🤝 {{ t('hay_empate') }}</h2>
+      <template v-if="!tieScores">
+        <p class="modal-hint">{{ t('empate_texto',{names:pNames(game.tie)}) }}</p>
+        <button class="btn btn-primary btn-block" @click="endGame(game.tie)">{{ t('victoria_compartida') }}</button>
+        <button class="btn btn-ghost btn-block" style="margin-top:10px" @click="startTiebreak">{{ t('ronda_de_desempate') }}</button>
+        <button v-if="game.rounds.length" class="link-btn" style="display:block;margin:14px auto 0" @click="correctLastRound(game)">{{ t('corregir_ultima_ronda') }}</button>
+      </template>
+      <template v-else>
+        <p class="modal-hint">{{ highScoreWins(gameMode,game.roundsWinner)?t('desempate_gana_mas'):t('desempate_gana_menos') }}</p>
+        <div v-for="pid in game.tie" :key="pid" class="entry-row">
+          <div class="av" :style="{background:pColor(pid)}">{{ini(pName(pid))}}</div>
+          <div class="entry-name">{{pName(pid)}}</div>
+          <input type="number" inputmode="numeric" class="score-inp tie-inp" :value="tieScores[pid]||''" :aria-label="t('puntos_de',{name:pName(pid)})"
+            @focus="$event.target.select()"
+            @input="tieScores[pid]=parseInt($event.target.value)||0"
+            @keyup.enter="saveTiebreak" placeholder="0">
+        </div>
+        <div class="modal-actions">
+          <button class="btn btn-muted" @click="tieScores=null">{{ t('atras') }}</button>
+          <button class="btn btn-primary" @click="saveTiebreak">{{ t('guardar_desempate') }}</button>
+        </div>
+      </template>
     </div>
   </div>
 
@@ -2414,9 +2444,7 @@ textarea{vertical-align:top} /* evita hueco bajo textarea en modo estándar */
           <div class="score-rows">
             <div v-for="(p,i) in sortedPlayersOfGame(detailGame)" :key="p.id" class="score-row">
               <span class="score-rank">
-                <template v-if="i===0">🥇</template>
-                <template v-else-if="i===1">🥈</template>
-                <template v-else-if="i===2">🥉</template>
+                <template v-if="medal(detailGame,p.id,i)">{{medal(detailGame,p.id,i)}}</template>
                 <template v-else><span style="font-size:13px;color:var(--muted);font-weight:600">{{i+1}}</span></template>
               </span>
               <div class="av" :style="{background:p.color}">{{ini(p.name)}}</div>
@@ -2424,13 +2452,16 @@ textarea{vertical-align:top} /* evita hueco bajo textarea en modo estándar */
               <div class="score-val" :class="{zero:(detailGame.final||{})[p.id]===0}">{{(detailGame.final||{})[p.id]||0}}</div>
             </div>
           </div>
+          <p v-if="gameWinners(detailGame).length>1" class="modal-hint" style="margin:10px 0 0">🤝 {{ t('victoria_compartida') }}: {{ gameWinnerDisplay(detailGame) }}</p>
+          <p v-else-if="detailGame.tiebreaks" class="modal-hint" style="margin:10px 0 0">{{ t('desempate') }}: {{ tiebreakText(detailGame) }} · 🏆 {{ gameWinnerDisplay(detailGame) }}</p>
         </div>
 
         <!-- Round detail -->
         <div class="card" v-if="detailGame.rounds&&detailGame.rounds.length>0">
           <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px">
             <h2 class="card-label" style="margin:0">{{ t('detalle_de_rondas') }}</h2>
-            <span style="font-size:11px;color:var(--muted)">{{ t('solo_lectura') }}</span>
+            <button v-if="detailGame.status==='finished'" class="link-btn" @click="correctLastRound(detailGame)">{{ t('corregir_ultima_ronda') }}</button>
+            <span v-else style="font-size:11px;color:var(--muted)">{{ t('solo_lectura') }}</span>
           </div>
           <div v-if="detailGame.pIds.length>4" style="font-size:11px;color:var(--muted);text-align:right;margin-bottom:4px">{{ t('desliza') }}</div>
           <div style="overflow-x:auto">
@@ -3549,6 +3580,18 @@ const I18N = {
     "toast_removed":"{name} eliminado/a de la partida",
     "toast_retired":"{name} retirado/a de la partida",
     "toast_round_saved":"Ronda {n} guardada ✓",
+    "hay_empate":"Hay empate",
+    "empate_texto":"{names} terminaron igualados. ¿Cómo quieres resolverlo?",
+    "victoria_compartida":"Victoria compartida",
+    "ronda_de_desempate":"Ronda de desempate",
+    "desempate":"Desempate",
+    "desempate_gana_menos":"Anota solo la ronda de desempate: gana quien tenga menos puntos. No se suma al total.",
+    "desempate_gana_mas":"Anota solo la ronda de desempate: gana quien tenga más puntos. No se suma al total.",
+    "guardar_desempate":"Guardar desempate",
+    "toast_sigue_empate":"Sigue el empate",
+    "corregir_ultima_ronda":"Corregir última ronda",
+    "confirm_finish_empate":"¿Terminar la partida ahora? Hay empate entre {names}.",
+    "toast_borrador":"Recuperamos la ronda que estabas anotando",
     "err_no_guardado":"No se pudo guardar: el almacenamiento está lleno o bloqueado. No cierres la app. Borra partidas antiguas del historial para liberar espacio.",
     "aviso_casi_lleno":"El historial ocupa mucho espacio. Exporta un backup en Ajustes y borra partidas antiguas para no quedarte sin espacio.",
     "aviso_otra_pestana":"CartaScore está abierto en otra pestaña que cambió los datos. Esta ya está al día: revisa la partida y repite tu último cambio.",
@@ -4093,6 +4136,18 @@ const I18N = {
     "toast_removed":"{name} s'ha eliminat de la partida",
     "toast_retired":"{name} s'ha retirat de la partida",
     "toast_round_saved":"Ronda {n} desada ✓",
+    "hay_empate":"Hi ha empat",
+    "empate_texto":"{names} han acabat igualats. Com ho vols resoldre?",
+    "victoria_compartida":"Victòria compartida",
+    "ronda_de_desempate":"Ronda de desempat",
+    "desempate":"Desempat",
+    "desempate_gana_menos":"Anota només la ronda de desempat: guanya qui tingui menys punts. No se suma al total.",
+    "desempate_gana_mas":"Anota només la ronda de desempat: guanya qui tingui més punts. No se suma al total.",
+    "guardar_desempate":"Desa el desempat",
+    "toast_sigue_empate":"Continua l'empat",
+    "corregir_ultima_ronda":"Corregeix l'última ronda",
+    "confirm_finish_empate":"Vols acabar la partida ara? Hi ha empat entre {names}.",
+    "toast_borrador":"Hem recuperat la ronda que estaves anotant",
     "err_no_guardado":"No s'ha pogut desar: l'emmagatzematge és ple o està blocat. No tanquis l'app. Esborra partides antigues de l'historial per alliberar espai.",
     "aviso_casi_lleno":"L'historial ocupa molt d'espai. Exporta una còpia a Configuració i esborra partides antigues per no quedar-te sense espai.",
     "aviso_otra_pestana":"CartaScore està obert en una altra pestanya que ha canviat les dades. Aquesta ja està al dia: revisa la partida i repeteix l'últim canvi.",
@@ -4634,6 +4689,18 @@ const I18N = {
     "toast_removed":"{name} removed from the game",
     "toast_retired":"{name} retired from the game",
     "toast_round_saved":"Round {n} saved ✓",
+    "hay_empate":"It's a tie",
+    "empate_texto":"{names} finished level. How do you want to settle it?",
+    "victoria_compartida":"Shared win",
+    "ronda_de_desempate":"Tiebreak round",
+    "desempate":"Tiebreak",
+    "desempate_gana_menos":"Enter only the tiebreak round: fewest points wins. It isn't added to the total.",
+    "desempate_gana_mas":"Enter only the tiebreak round: most points wins. It isn't added to the total.",
+    "guardar_desempate":"Save tiebreak",
+    "toast_sigue_empate":"Still tied",
+    "corregir_ultima_ronda":"Correct last round",
+    "confirm_finish_empate":"End the game now? {names} are tied.",
+    "toast_borrador":"We recovered the round you were entering",
     "err_no_guardado":"Couldn't save: storage is full or blocked. Don't close the app. Delete old games from the history to free up space.",
     "aviso_casi_lleno":"Your history takes up a lot of space. Export a backup in Settings and delete old games so you don't run out.",
     "aviso_otra_pestana":"CartaScore is open in another tab that changed the data. This one is now up to date: check the game and repeat your last change.",
@@ -4743,6 +4810,7 @@ const DEF_GTS = [
 // se avisa antes para que dé tiempo a exportar y borrar partidas antiguas.
 const STORE_KEY='cartascore_v1';
 const RESCUE_KEY='cartascore_rescate';
+const DRAFT_KEY='cartascore_borrador';
 const STORE_WARN=2000000;
 
 const COLORS = ['#e74c3c','#3498db','#e67e22','#9b59b6','#27ae60','#0891b2','#d35400','#c0392b'];
@@ -4785,32 +4853,57 @@ function gameLives(g,lastRound=g.rounds.length-1){
     for(const pid of g.pIds){
       cycleScores[pid]+=(r.scores[pid]||0);
       if(cycleScores[pid]>=target){
-        livesLeft[pid]=Math.max(0,livesLeft[pid]-1);
+        if(livesLeft[pid]>0){ livesLeft[pid]--; lost[pid]=true; }
         cycleScores[pid]=0;
-        lost[pid]=true;
       }
     }
   }
   return {livesLeft,cycleScores,lost};
 }
 
-// Ganador entre los jugadores `pids` según las reglas del juego
-function gameLeader(g,pids){
+// Quiénes van primeros entre los jugadores `pids` según las reglas del juego (más de uno si hay empate)
+function gameLeaders(g,pids){
   const mode=gameModeOf(g.gtId);
   if(mode==='lives'){
-    const {livesLeft:l,cycleScores:c}=gameLives(g);
-    return pids.reduce((a,b)=>l[a]!==l[b]?(l[a]>l[b]?a:b):(c[a]<=c[b]?a:b));
+    const {livesLeft,cycleScores,lost}=gameLives(g);
+    // Si nadie queda en pie, el empate es solo entre quienes cayeron en la última ronda
+    const standing=pids.filter(pid=>livesLeft[pid]>0);
+    const last=pids.filter(pid=>lost[pid]);
+    const pool=standing.length?standing:(last.length?last:pids);
+    const most=bestBy(pool,livesLeft,true);
+    return bestBy(most,cycleScores,false);
   }
-  const t=gameTotals(g);
-  return highScoreWins(mode,g.roundsWinner)
-    ?pids.reduce((a,b)=>t[a]>=t[b]?a:b)
-    :pids.reduce((a,b)=>t[a]<=t[b]?a:b);
+  return bestBy(pids,gameTotals(g),highScoreWins(mode,g.roundsWinner));
 }
+function bestBy(pids,points,high){
+  const best=(high?Math.max:Math.min)(...pids.map(pid=>points[pid]||0));
+  return pids.filter(pid=>(points[pid]||0)===best);
+}
+// Ganadores si la partida llegó a su final, o null si sigue
+function gameResult(g,pids){
+  const mode=gameModeOf(g.gtId);
+  let over=false;
+  if(mode==='fixed') over=g.rounds.length>=g.cIds.length;
+  else if(mode==='rounds') over=g.rounds.length>=g.totalRounds;
+  else if(mode==='lives'){
+    const {livesLeft}=gameLives(g);
+    over=pids.filter(pid=>livesLeft[pid]>0).length<=1;
+  } else if(mode==='libre'){
+    const done=pids.filter(pid=>g.cIds.every(cid=>(g.doneMap[pid]||[]).includes(cid)));
+    return done.length?gameLeaders(g,done):null;
+  } else if(g.targetScore){
+    const t=gameTotals(g);
+    over=pids.some(pid=>t[pid]>=g.targetScore);
+  }
+  return over?gameLeaders(g,pids):null;
+}
+const gameWinners=g=>g.winners&&g.winners.length>1?g.winners:[g.winner];
 
 // Limpia y acota una partida guardada o recibida (esquema fijo, longitudes máximas)
 function sanitizeGameData(g){
   if(!g||typeof g!=='object') return null;
   const pIds=Array.isArray(g.pIds)?g.pIds.slice(0,10).map(x=>String(x).slice(0,20)):[];
+  const someOf=a=>Array.isArray(a)?pIds.filter(pid=>a.includes(pid)):[]; // solo jugadores de la partida
   const cIds=Array.isArray(g.cIds)?g.cIds.slice(0,100).map(x=>String(x).slice(0,20)):[];
   const rounds=Array.isArray(g.rounds)?g.rounds.filter(r=>r&&typeof r==='object').slice(0,200).map(r=>{
     const scores={};
@@ -4828,7 +4921,7 @@ function sanitizeGameData(g){
         escobaDetail[String(k).slice(0,20)]={cartas:!!v.cartas,oros:!!v.oros,settebello:!!v.settebello,primera:!!v.primera,escobas:Math.max(0,Math.min(99,parseInt(v.escobas)||0))};
       }
     }
-    return {roundNum:parseInt(r.roundNum)||0,cId:String(r.cId||'').slice(0,20),winner:String(r.winner||'').slice(0,20),scores,...(escobaDetail?{escobaDetail}:{})};
+    return {...(typeof r.dealerIdx==='number'?{dealerIdx:Math.max(0,Math.min(99,r.dealerIdx))}:{}),roundNum:parseInt(r.roundNum)||0,cId:String(r.cId||'').slice(0,20),winner:String(r.winner||'').slice(0,20),scores,...(escobaDetail?{escobaDetail}:{})};
   }):[];
   return {
     id:String(g.id||'').slice(0,20),
@@ -4838,6 +4931,11 @@ function sanitizeGameData(g){
     pIds, cIds, rounds,
     round:Math.max(0,Math.min(999,parseInt(g.round)||0)),
     winner:g.winner?String(g.winner).slice(0,20):null,
+    // Empates: ganadores compartidos, empate por resolver y rondas de desempate (no suman al total)
+    ...(someOf(g.winners).length>1?{winners:someOf(g.winners)}:{}),
+    ...(someOf(g.tie).length>1?{tie:someOf(g.tie)}:{}),
+    ...(Array.isArray(g.tiebreaks)?{tiebreaks:g.tiebreaks.slice(0,50).map(x=>Object.fromEntries(
+      pIds.filter(pid=>x&&x[pid]!=null).map(pid=>[pid,clampScore(x[pid])])))}:{}),
     final:g.final&&typeof g.final==='object'?g.final:null,
     doneMap:g.doneMap&&typeof g.doneMap==='object'?g.doneMap:{},
     pauseDate:g.pauseDate?String(g.pauseDate).slice(0,30):undefined,
@@ -5269,6 +5367,7 @@ const AppDef={
 
       // Winner celebration
       winnerModal:null,
+      tieScores:null,       // puntos de la ronda de desempate mientras se anota
 
       // History detail
       detailGame:null,
@@ -5475,15 +5574,17 @@ const AppDef={
     // ── Modal ganador ──
     winnerModalPlayers(){
       if(!this.winnerModal) return [];
-      const {final, pIds, scoringDir, roundsWinner, winner} = this.winnerModal;
+      const {final, pIds, scoringDir, roundsWinner, winners} = this.winnerModal;
       const players = pIds.map(id=>this.players.find(p=>p.id===id)||{id,name:'?',color:'#999'});
       if(scoringDir==='lives'){
         // Winner first; rest in any order
-        return [winner, ...pIds.filter(id=>id!==winner)]
+        return [...winners, ...pIds.filter(id=>!winners.includes(id))]
           .map(id=>players.find(p=>p.id===id)||{id,name:'?',color:'#999'});
       }
       const desc = highScoreWins(scoringDir,roundsWinner);
-      return players.sort((a,b)=>desc?(final[b.id]||0)-(final[a.id]||0):(final[a.id]||0)-(final[b.id]||0));
+      // Con los mismos puntos, primero quien ganó (por ejemplo, en el desempate)
+      const won=p=>winners.includes(p.id)?1:0;
+      return players.sort((a,b)=>(desc?(final[b.id]||0)-(final[a.id]||0):(final[a.id]||0)-(final[b.id]||0))||won(b)-won(a));
     },
 
     // Nombre a mostrar de la partida activa (prioriza gameName si existe)
@@ -5650,6 +5751,11 @@ const AppDef={
       return this.t('round_n',{n:this.game.round+1});
     },
 
+    // Hay una ventana abierta con algo a medio hacer o un resultado a la vista
+    busy(){
+      return !!(this.showRound||this.winnerModal||this.setup.step>0||this.confirmDlg||this.pModal.open||this.cModal.open||
+        this.cgModal.show||this.addPlayerModal||this.editScoreDlg||this.editStartScoreDlg||this.retirePlayerDlg||this.tieScores);
+    },
     canQuickStart(){
       if(!this.lastCfg||!this.lastCfg.pIds||this.lastCfg.pIds.length<2) return false;
       return this.lastCfg.pIds.every(id=>this.activePlayers.some(p=>p.id===id));
@@ -5662,7 +5768,7 @@ const AppDef={
         for(const pid of g.pIds){
           if(!stats[pid]) stats[pid]={wins:0,games:0};
           stats[pid].games++;
-          if(g.winner===pid) stats[pid].wins++;
+          if(gameWinners(g).includes(pid)) stats[pid].wins++;
         }
       }
       return stats;
@@ -5681,7 +5787,7 @@ const AppDef={
         for(const pid of g.pIds){
           if(!stats[pid]) stats[pid]={wins:0,games:0,totalScore:0};
           stats[pid].games++;
-          if(g.winner===pid) stats[pid].wins++;
+          if(gameWinners(g).includes(pid)) stats[pid].wins++;
           if(g.final&&g.final[pid]!=null) stats[pid].totalScore+=(g.final[pid]||0);
         }
       }
@@ -5773,6 +5879,8 @@ const AppDef={
     // nav
     nav(v){ this.view=v; this.detailGame=null; this.showMenu=false; },
 
+    highScoreWins, gameWinners,
+
     // ── TRADUCCIÓN ──
     // t('clave') o t('clave',{n:3}). Si falta en el idioma activo usa el español.
     t(k,p){
@@ -5838,6 +5946,7 @@ const AppDef={
         if(this.setup.step>1) this.setup.step--; else this.setup.step=0;
         return true;
       }
+      if(this.tieScores){ this.tieScores=null; return true; }
       if(this.winnerModal){ this.winnerModal=null; this.nav('home'); return true; } // la partida ya está guardada
       if(this.showMenu){ this.showMenu=false; return true; }
       if(this.detailGame){ this.detailGame=null; return true; }
@@ -5881,10 +5990,22 @@ const AppDef={
       // Muestra nombre personalizado si existe, sino el tipo de juego
       return (g.gameName&&g.gameName.trim())||this.gameTypeName(g.gtId);
     },
+    // "Ana y Bob", "Ana, Bob y Cruz" en el idioma activo
+    pNames(pids){
+      const names=pids.map(pid=>this.pName(pid));
+      return window.Intl&&Intl.ListFormat?new Intl.ListFormat(this.lang,{type:'conjunction'}).format(names):names.join(', ');
+    },
+    medal(g,pid,i){
+      if(g.winners&&g.winners.length>1&&g.winners.includes(pid)) return '🥇';
+      return ['🥇','🥈','🥉'][i]||'';
+    },
+    tiebreakText(g){
+      return (g.tiebreaks||[]).map(x=>Object.entries(x).map(([pid,v])=>`${this.pName(pid)} ${v}`).join(' · ')).join(' / ');
+    },
     gameWinnerDisplay(g){
       // Para Truco, winner es el nombre del equipo; para el resto, es un playerId
       if(g.gtId==='truco') return g.winner||'';
-      return this.pName(g.winner);
+      return this.pNames(gameWinners(g));
     },
     gameMeta(g){
       // Texto de meta para paused/history items
@@ -6466,94 +6587,21 @@ const AppDef={
       }
       const roundNum=this.game.round+1;
       const escobaDetail=isEscobaM?JSON.parse(JSON.stringify(this.escobaRound)):undefined;
-      this.game.rounds.push({roundNum,cId:this.curCombo?this.curCombo.id:null,winner,scores,...(escobaDetail?{escobaDetail}:{})});
+      this._correcting=null; // la corrección queda confirmada
+      this.game.rounds.push({roundNum,dealerIdx:this.game.dealerIdx??0,cId:this.curCombo?this.curCombo.id:null,winner,scores,...(escobaDetail?{escobaDetail}:{})});
 
-      const isFixed=gtMode==='fixed';
-      const isLast=isFixed&&this.game.round>=this.game.cIds.length-1;
-
-      if(isLast){
+      const forced=this._endAfterCorrection;
+      this._endAfterCorrection=false;
+      const winners=gameResult(this.game,this.activePIds)||(forced?gameLeaders(this.game,this.activePIds):null);
+      if(winners){
         this.showRound=false;
-        this.endGame();
+        this.finishGame(winners);
         return;
       }
 
+      delete this.game.endDate;
       this.game.round++;
       if(this.activePIds.length) this.game.dealerIdx=((this.game.dealerIdx??0)+1)%this.activePIds.length;
-
-      // Condición de fin para modos de puntuación
-      if(isScoreM){
-        const target=this.game.targetScore;
-        if(target){
-          const t=gameTotals(this.game);
-
-          if(gtMode==='score_low'){
-            // Terminar si alguien llegó o superó el límite; gana quien tenga menos
-            if(this.activePIds.some(pid=>t[pid]>=target)){
-              this.showRound=false;
-              this.endGame();
-              return;
-            }
-          } else {
-            // Gana el primero en llegar al objetivo
-            const reached=this.activePIds.filter(pid=>t[pid]>=target);
-            if(reached.length){
-              const w=reached.reduce((a,b)=>t[a]>=t[b]?a:b); // el de más puntos
-              this.showRound=false;
-              this.endGame(w);
-              return;
-            }
-          }
-        }
-      }
-
-      // Condición de fin para modo vidas
-      if(isLivesM){
-        const {livesLeft}=gameLives(this.game);
-        const alive=this.activePIds.filter(pid=>livesLeft[pid]>0);
-        if(alive.length<=1){
-          const w=alive.length===1?alive[0]:this.activePIds.reduce((a,b)=>livesLeft[a]>=livesLeft[b]?a:b);
-          this.showRound=false;
-          this.endGame(w);
-          return;
-        }
-      }
-
-      // Condición de fin para modo rondas fijas
-      if(isRoundsM){
-        if(this.game.rounds.length>=this.game.totalRounds){
-          this.showRound=false;
-          this.endGame();
-          return;
-        }
-      }
-
-      // Condición de fin para Escoba de Quince
-      if(isEscobaM){
-        const target=this.game.targetScore;
-        if(target){
-          const t=gameTotals(this.game);
-          const reached=this.activePIds.filter(pid=>t[pid]>=target);
-          if(reached.length){
-            const w=reached.reduce((a,b)=>t[a]>=t[b]?a:b); // el de más puntos
-            this.showRound=false;
-            this.endGame(w);
-            return;
-          }
-        }
-      }
-
-      // Condición de fin para Carioca Libre
-      if(gtMode==='libre'){
-        const w=this.activePIds.find(pid=>{
-          const done=this.game.doneMap[pid]||[];
-          return this.game.cIds.every(cid=>done.includes(cid));
-        });
-        if(w){
-          this.showRound=false;
-          this.endGame(w);
-          return;
-        }
-      }
 
       this.showRound=false;
       this.showToast(this.t('toast_round_saved',{n:roundNum}));
@@ -6561,15 +6609,106 @@ const AppDef={
       this.save();
     },
 
-    endGame(forcedWinner){
+    // Termina la partida o, si hay empate, deja elegir cómo resolverlo (el empate queda guardado)
+    finishGame(winners){
+      if(winners.length>1){
+        this.game.tie=winners;
+        this.tieScores=null;
+        this.save();
+        return;
+      }
+      this.endGame(winners);
+    },
+    startTiebreak(){
+      this.tieScores=Object.fromEntries(this.game.tie.map(pid=>[pid,0]));
+      this.$nextTick(()=>{ const el=document.querySelector('.tie-inp'); if(el) el.focus(); });
+    },
+    // Ronda de desempate: solo juegan los empatados y sus puntos no se suman al total
+    saveTiebreak(){
+      const pids=this.game.tie;
+      const scores=Object.fromEntries(pids.map(pid=>[pid,clampScore(this.tieScores[pid])]));
+      const best=bestBy(pids,scores,highScoreWins(this.gameMode,this.game.roundsWinner));
+      if(!this.game.tiebreaks) this.game.tiebreaks=[];
+      this.game.tiebreaks.push(scores);
+      if(best.length>1) this.showToast(this.t('toast_sigue_empate'));
+      this.finishGame(best);
+    },
+
+    // ── CORREGIR LA ÚLTIMA RONDA ──
+    // Abre la última ronda con sus puntajes, también si la partida ya terminó. No cambia nada
+    // hasta guardar: si se cancela, todo queda como estaba.
+    correctLastRound(g){
+      if(!g||!g.rounds.length) return;
+      const before={game:this.game,games:this.games,view:this.view,detailGame:this.detailGame,winnerModal:this.winnerModal};
+      const retired=(g.retiredPIds||[]).map(x=>x.pid);
+      // Se terminó a mano, antes de cumplirse la condición de término: al guardar vuelve a terminar
+      const endedByHand=g.status==='finished'&&!gameResult(g,g.pIds.filter(pid=>!retired.includes(pid)));
+      const copy=JSON.parse(JSON.stringify(g));
+      const last=copy.rounds.pop();
+      Object.assign(copy,{status:'active',winner:null,final:null,round:copy.rounds.length,dealerIdx:last.dealerIdx??copy.dealerIdx});
+      for(const k of ['winners','tie','tiebreaks']) delete copy[k];
+
+      if(!this.game||this.game.id!==g.id){
+        this.games=this.games.filter(x=>x.id!==g.id);
+        if(this.game) this.games.push({...this.game,status:'paused',pauseDate:new Date().toISOString()});
+      }
+      this.game=copy;
+      this.winnerModal=null;
+      this._correcting=before;
+      this._endAfterCorrection=endedByHand;
+      this.nav('game');
+      this.openRound();
+      for(const pid of this.activePIds) this.roundScores[pid]=last.scores[pid]||0;
+      if(!this.useFreeScore) this.roundWinner=last.winner;
+      if(this.isEscoba&&last.escobaDetail) Object.assign(this.escobaRound,last.escobaDetail);
+    },
+    cancelCorrection(){
+      const before=this._correcting;
+      if(!before) return;
+      this._correcting=null;
+      this._endAfterCorrection=false;
+      Object.assign(this,before);
+    },
+
+    // ── BORRADOR DE LA RONDA ──
+    // La ronda a medio escribir se guarda aparte para recuperarla si la app se recarga o se cierra
+    keepDraft(raw){
+      try{
+        if(raw&&!this._correcting) localStorage.setItem(DRAFT_KEY,raw);
+        else localStorage.removeItem(DRAFT_KEY);
+      }catch(e){}
+    },
+    restoreDraft(){
+      let d=null;
+      try{ d=JSON.parse(localStorage.getItem(DRAFT_KEY)); }catch(e){}
+      if(!d||!this.hasGame||this.game.tie||d.gameId!==this.game.id||d.round!==this.game.rounds.length) return;
+      const pids=this.activePIds;
+      const written=pids.filter(pid=>clampScore((d.scores||{})[pid])||Object.values((d.escoba||{})[pid]||{}).some(Boolean));
+      if(!written.length&&!pids.includes(d.winner)) return;
+      this.nav('game');
+      this.openRound();
+      for(const pid of pids){
+        this.roundScores[pid]=clampScore((d.scores||{})[pid]);
+        const e=(d.escoba||{})[pid], chips=(d.chips||{})[pid];
+        if(this.isEscoba&&e) this.escobaRound[pid]={cartas:!!e.cartas,oros:!!e.oros,settebello:!!e.settebello,primera:!!e.primera,escobas:Math.max(0,parseInt(e.escobas)||0)};
+        if(chips) for(const k in this.chipCounts[pid]) this.chipCounts[pid][k]=Math.max(0,parseInt(chips[k])||0);
+      }
+      if(pids.includes(d.winner)) this.roundWinner=d.winner;
+      this.chipPlayerIdx=Math.max(0,Math.min(pids.length-1,parseInt(d.chipIdx)||0));
+      this.showToast(this.t('toast_borrador'));
+    },
+
+    endGame(winners){
       const final=gameTotals(this.game);
       // Solo jugadores activos compiten por el título
       const activePids=this.activePIds.length?this.activePIds:this.game.pIds;
-      const winner=forcedWinner||gameLeader(this.game,activePids);
+      const winner=winners[0];
+      delete this.game.tie;
+      if(winners.length>1) this.game.winners=[...winners];
       this.game.status='finished';
       this.game.winner=winner;
       this.game.final=final;
-      this.game.endDate=new Date().toISOString();
+      this.game.endDate=this.game.endDate||new Date().toISOString(); // al corregir se conserva la fecha original
       this.games.push({...this.game});
 
       // Guardar datos para el modal ANTES de limpiar el juego
@@ -6577,6 +6716,8 @@ const AppDef={
       this.winnerModal={
         gameId:this.game.id,
         winner,
+        winners:[...winners],
+        tiebreaks:this.game.tiebreaks||[],
         final,
         pIds:[...activePids],
         cIds:[...this.game.cIds||[]],
@@ -6608,11 +6749,14 @@ const AppDef={
         this.nav('home');
         return;
       }
-      const winner=gameLeader(this.game,this.activePIds.length?this.activePIds:this.game.pIds);
-      const msg=this.isLivesMode
+      const winners=gameLeaders(this.game,this.activePIds.length?this.activePIds:this.game.pIds);
+      const winner=winners[0];
+      const msg=winners.length>1
+        ?this.t('confirm_finish_empate',{names:this.pNames(winners)})
+        :this.isLivesMode
         ?this.t('confirm_finish_lives',{name:this.pName(winner),n:gameLives(this.game).livesLeft[winner]})
         :this.t('confirm_finish_pts',{name:this.pName(winner),pts:gameTotals(this.game)[winner]});
-      this.confirmDlg={msg,ok:()=>{ this.confirmDlg=null; this.endGame(winner); }};
+      this.confirmDlg={msg,ok:()=>{ this.confirmDlg=null; this.finishGame(winners); }};
     },
 
     pauseGame(){
@@ -6679,7 +6823,7 @@ const AppDef={
       g.final=gameTotals(g);
       const retired=(g.retiredPIds||[]).map(r=>r.pid);
       const active=g.pIds.filter(pid=>!retired.includes(pid));
-      g.winner=gameLeader(g,active.length?active:g.pIds);
+      g.winner=gameLeaders(g,active.length?active:g.pIds)[0];
       this.editScoreDlg=null;
       this.save();
       this.showToast(this.t('toast_score_fixed'));
@@ -6703,7 +6847,7 @@ const AppDef={
       if(winner){
         this.confirmDlg={
           msg:this.t('confirm_libre_done',{name:this.pName(winner)}),
-          ok:()=>{ this.confirmDlg=null; this.endGame(winner); }
+          ok:()=>{ this.confirmDlg=null; this.endGame([winner]); }
         };
       }
     },
@@ -6780,8 +6924,9 @@ const AppDef={
 
     undoLastRound(){
       if(!this.hasGame||!this.game.rounds.length) return;
-      this.game.rounds.pop();
-      if(this.game.round>0) this.game.round--;
+      const last=this.game.rounds.pop();
+      this.game.round=this.game.rounds.length;
+      if(typeof last.dealerIdx==='number') this.game.dealerIdx=last.dealerIdx;
       this.showToast(this.t('toast_undo'));
       this.save();
     },
@@ -6884,8 +7029,8 @@ const AppDef={
       const isEsc=gtMode==='escoba';
       const wantsHigh=highScoreWins(gtMode,g.roundsWinner);
       const final=g.final||{};
-      const sorted=[...g.pIds].sort((a,b)=>wantsHigh?(final[b]||0)-(final[a]||0):(final[a]||0)-(final[b]||0));
-      const medals=['🥇','🥈','🥉'];
+      const won=pid=>gameWinners(g).includes(pid)?1:0;
+      const sorted=[...g.pIds].sort((a,b)=>(wantsHigh?(final[b]||0)-(final[a]||0):(final[a]||0)-(final[b]||0))||won(b)-won(a));
 
       // calcular alto total
       const CHART_H=120;
@@ -6943,7 +7088,7 @@ const AppDef={
         c.fillText(name[0]?.toUpperCase()||'?',PAD+14,y+24); c.textAlign='left';
         // medalla + nombre
         c.font=(i===0?'bold ':'')+' 14px system-ui,sans-serif'; c.fillStyle='#1e293b';
-        c.fillText((medals[i]||((i+1)+'.'))+'  '+name,PAD+33,y+24);
+        c.fillText((this.medal(g,pid,i)||((i+1)+'.'))+'  '+name,PAD+33,y+24);
         // puntuación
         c.font='bold 16px system-ui,sans-serif';
         c.fillStyle=i===0?'#16a34a':'#334155'; c.textAlign='right';
@@ -7163,6 +7308,7 @@ const AppDef={
       this._noSave=true;
       localStorage.removeItem(STORE_KEY);
       localStorage.removeItem(RESCUE_KEY);
+      localStorage.removeItem(DRAFT_KEY);
       localStorage.removeItem('cartascore_prefs');
       localStorage.removeItem('cartascore_theme');
       // Eliminar cookies GA4
@@ -7347,16 +7493,17 @@ const AppDef={
       const gt=this.gameTypes.find(x=>x.id===g.gtId);
       const mode=gt?gt.mode:'fixed';
       const players=g.pIds.map(id=>this.players.find(p=>p.id===id)||{id,name:'?',color:'#999'});
+      const won=p=>gameWinners(g).includes(p.id)?1:0;
       if(mode==='lives'){
         const ls=this.livesStateOfGame(g);
         if(ls){
           const {livesLeft,cycleScores}=ls;
-          return players.sort((a,b)=>(livesLeft[b.id]-livesLeft[a.id])||cycleScores[a.id]-cycleScores[b.id]);
+          return players.sort((a,b)=>(livesLeft[b.id]-livesLeft[a.id])||won(b)-won(a)||cycleScores[a.id]-cycleScores[b.id]);
         }
       }
       const f=g.final||{};
       const desc=highScoreWins(mode,g.roundsWinner);
-      return players.sort((a,b)=>desc?(f[b.id]||0)-(f[a.id]||0):(f[a.id]||0)-(f[b.id]||0));
+      return players.sort((a,b)=>(desc?(f[b.id]||0)-(f[a.id]||0):(f[a.id]||0)-(f[b.id]||0))||won(b)-won(a));
     },
 
     // ── BACKUP: exportar / importar ──
@@ -7601,6 +7748,7 @@ const AppDef={
     // ── PERSISTENCIA (save/load) ──
     // Devuelve true si los datos quedaron guardados en el dispositivo
     save(){
+      if(this._correcting) return false; // corrección sin confirmar: no se guarda nada todavía
       if(this._noSave) return false; // datos recién importados o borrados: la página se está recargando
       let saved=false;
       try{
@@ -7628,6 +7776,9 @@ const AppDef={
     reloadFromStorage(){
       const stamp=g=>g?g.id+':'+JSON.stringify([g.rounds,g.pIds,g.retiredPIds]):'';
       const before=stamp(this.game);
+      this._correcting=null;
+      this._endAfterCorrection=false;
+      this.tieScores=null;
       this.load();
       this.localizeDefaults();
       this.confirmDlg=null;
@@ -7759,6 +7910,12 @@ const AppDef={
     if(splash){ splash.classList.add('hidden'); setTimeout(()=>splash.remove(),500); }
     this.load();
     this.localizeDefaults();
+    this.restoreDraft();
+    this.$watch(()=>this.showRound&&this.game?JSON.stringify({gameId:this.game.id,round:this.game.rounds.length,winner:this.roundWinner,scores:this.roundScores,escoba:this.isEscoba?this.escobaRound:null,chips:this.chipCounts,chipIdx:this.chipPlayerIdx}):null,
+      raw=>this.keepDraft(raw));
+    this.$watch('showRound',open=>{ if(!open) this.cancelCorrection(); });
+    // La actualización automática recarga la página: espera a que no haya nada a medio hacer
+    this.$watch(()=>this.autoUpdate&&!!this.swUpdate&&!this.busy,ready=>{ if(ready) this.updateApp(); });
 
     // Mesa compartida: enlace ?mesa=CÓDIGO (se quita de la dirección) o mesa abierta antes de una recarga
     Mesa.isApp();
@@ -7801,6 +7958,7 @@ const AppDef={
       if (this.mesaJoin)        { this.mesaJoin = null; return; }
       if (this.privacyModal)    { this.privacyModal = false; return; }
       if (this.rulesModal)      { this.rulesModal = null; return; }
+      if (this.tieScores)       { this.tieScores = null; return; }
       if (this.winnerModal)     { /* no cerrar: resultado de partida */ return; }
       if (this.showRound)       { if(this.roundInputMode==='chips'&&this.chipPlayerIdx>0) this.chipPlayerIdx--; else this.showRound=false; return; }
       if (this.pModal?.open)    { this.pModal.open = false; return; }
@@ -8091,20 +8249,18 @@ if ('serviceWorker' in navigator) {
         const vm = window.cartaVm; // _instance no existe en la versión de producción de Vue
         if (vm) {
           vm.swUpdate = reg.waiting;
-          if (vm.autoUpdate) vm.updateApp();
         }
       }
 
       reg.addEventListener('updatefound', () => {
         const newSW = reg.installing;
         newSW.addEventListener('statechange', () => {
-          // Con skipWaiting en el SW, el controllerchange recargará la página solo
-          // El banner queda como fallback por si el usuario prefiere hacerlo manual
+          // Con la actualización automática activada, la app se actualiza sola en cuanto no haya nada
+          // a medio hacer (ver `busy`); el aviso queda por si se prefiere hacerlo a mano
           if (newSW.state === 'installed' && navigator.serviceWorker.controller) {
             const vm = window.cartaVm; // _instance no existe en la versión de producción de Vue
             if (vm) {
               vm.swUpdate = newSW;
-              if (vm.autoUpdate) vm.updateApp();
             }
           }
         });
