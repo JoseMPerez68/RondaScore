@@ -26,7 +26,7 @@ async function crearJugador(page, nombre) {
   await jugadoresTab.click();
   await page.waitForTimeout(200);
   // Botón agregar
-  await page.locator('button:has-text("Agregar jugador")').click();
+  await page.locator('button:has-text("Añadir jugador")').click();
   await page.waitForTimeout(200);
   await page.locator('.inp').first().fill(nombre);
   await page.locator('button:has-text("Guardar")').click();

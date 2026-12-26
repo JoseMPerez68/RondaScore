@@ -23,7 +23,7 @@ test('T02.2 – Crear dos jugadores, ambos aparecen', async ({ page }) => {
 test('T02.3 – Modal crear jugador requiere nombre (Guardar deshabilitado sin texto)', async ({ page }) => {
   await loadApp(page);
   await navTo(page, 3);
-  await page.locator('button:has-text("Agregar jugador")').click();
+  await page.locator('button:has-text("Añadir jugador")').click();
   await page.waitForTimeout(200);
   // El input está vacío → Guardar debería estar deshabilitado o no funcionar sin nombre
   const inp = page.locator('.inp').first();

@@ -1161,7 +1161,7 @@ textarea{vertical-align:top} /* evita hueco bajo textarea en modo estándar */
         <!-- Puntaje inicio -->
         <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px;padding-bottom:14px;border-bottom:1px solid var(--border)">
           <label style="font-size:13px;font-weight:600;color:var(--muted);flex:1">{{ t('puntaje_de_inicio') }}</label>
-          <input type="number" min="0" max="9999"
+          <input type="number"
             :value="addPlayerModal.startScore"
             @input="addPlayerModal.startScore=parseInt($event.target.value)||0"
             style="width:80px;text-align:right;font-size:18px;font-weight:700;border:1.5px solid var(--border);border-radius:10px;padding:6px 10px;font-family:var(--ff-ui);color:var(--text);background:var(--bg)">
@@ -1238,7 +1238,7 @@ textarea{vertical-align:top} /* evita hueco bajo textarea en modo estándar */
       <p class="modal-hint">{{ t('a_puntaje_inicial',{a:(pName(editStartScoreDlg.pid))}) }}</p>
       <div class="field">
         <label class="field-label">{{ t('puntaje') }}</label>
-        <input class="inp" type="number" inputmode="numeric" min="0"
+        <input class="inp" type="number" inputmode="numeric"
           v-model.number="editStartScoreDlg.value"
           @keyup.enter="saveEditedStartScore"
           style="font-size:24px;text-align:center;padding:14px"
@@ -1259,7 +1259,7 @@ textarea{vertical-align:top} /* evita hueco bajo textarea en modo estándar */
       <p class="modal-hint">{{ t('ronda_a_b',{a:(editScoreDlg.ri+1),b:(pName(editScoreDlg.pid))}) }}</p>
       <div class="field">
         <label class="field-label">{{ t('puntaje') }}</label>
-        <input class="inp" type="number" inputmode="numeric" min="0"
+        <input class="inp" type="number" inputmode="numeric"
           v-model.number="editScoreDlg.value"
           @keyup.enter="saveEditedScore"
           style="font-size:24px;text-align:center;padding:14px"
@@ -1776,10 +1776,10 @@ textarea{vertical-align:top} /* evita hueco bajo textarea en modo estándar */
           </template>
           <template v-else>
             <input type="number" inputmode="numeric" pattern="[0-9]*"
-              class="score-inp" :value="roundScores[pid]||0" :aria-label="t('puntos_de',{name:pName(pid)})"
+              class="score-inp" :value="roundScores[pid]||''" :aria-label="t('puntos_de',{name:pName(pid)})"
               @focus="$event.target.select()"
               @input="roundScores[pid]=parseInt($event.target.value)||0"
-              min="0" placeholder="0">
+              placeholder="0">
           </template>
           <div v-if="game.rounds.length>0" style="font-size:11px;color:var(--muted);min-width:38px;text-align:right;white-space:nowrap">→ {{roundProjectedTotals[pid]}}</div>
         </div>
@@ -2251,7 +2251,7 @@ textarea{vertical-align:top} /* evita hueco bajo textarea en modo estándar */
                 <span v-if="retiredSet.has(p.id)" class="retired-label" style="display:block">{{ t('retirado_a_r_a',{a:((game.retiredPIds||[]).find(r=>r.pid===p.id)?.fromRound)}) }}</span>
                 <span v-else-if="(game.joinedPIds||[]).some(j=>j.pid===p.id)" class="retired-label" style="display:block">{{ t('desde_r_a',{a:((game.joinedPIds||[]).find(j=>j.pid===p.id)?.fromRound)}) }}</span>
               </div>
-              <div class="score-delta" v-if="lastDeltas[p.id]&&!isLivesMode&&!retiredSet.has(p.id)">+{{lastDeltas[p.id]}}</div>
+              <div class="score-delta" v-if="lastDeltas[p.id]&&!isLivesMode&&!retiredSet.has(p.id)">{{lastDeltas[p.id]>0?'+':''}}{{lastDeltas[p.id]}}</div>
               <template v-if="isLivesMode&&livesState&&!retiredSet.has(p.id)">
                 <div style="display:flex;align-items:center;gap:4px;margin-left:auto">
                   <span style="font-size:12px;letter-spacing:0px;line-height:1">
@@ -3549,6 +3549,12 @@ const I18N = {
     "toast_removed":"{name} eliminado/a de la partida",
     "toast_retired":"{name} retirado/a de la partida",
     "toast_round_saved":"Ronda {n} guardada ✓",
+    "err_no_guardado":"No se pudo guardar: el almacenamiento está lleno o bloqueado. No cierres la app. Borra partidas antiguas del historial para liberar espacio.",
+    "aviso_casi_lleno":"El historial ocupa mucho espacio. Exporta un backup en Ajustes y borra partidas antiguas para no quedarte sin espacio.",
+    "aviso_otra_pestana":"CartaScore está abierto en otra pestaña que cambió los datos. Esta ya está al día: revisa la partida y repite tu último cambio.",
+    "err_datos_danados":"No se pudieron leer los datos guardados. Se apartó una copia, que se incluye al exportar un backup en Ajustes.",
+    "err_import_espacio":"El backup no cabe en este dispositivo. Tus datos actuales no han cambiado.",
+    "err_inicio_vidas":"En Vidas, el puntaje de inicio debe ser menor que el límite de {n} puntos.",
     "toast_score_fixed":"Puntaje corregido ✓",
     "toast_share_failed":"Error al compartir",
     "toast_start_fixed":"Puntaje de incorporación corregido ✓",
@@ -4087,6 +4093,12 @@ const I18N = {
     "toast_removed":"{name} s'ha eliminat de la partida",
     "toast_retired":"{name} s'ha retirat de la partida",
     "toast_round_saved":"Ronda {n} desada ✓",
+    "err_no_guardado":"No s'ha pogut desar: l'emmagatzematge és ple o està blocat. No tanquis l'app. Esborra partides antigues de l'historial per alliberar espai.",
+    "aviso_casi_lleno":"L'historial ocupa molt d'espai. Exporta una còpia a Configuració i esborra partides antigues per no quedar-te sense espai.",
+    "aviso_otra_pestana":"CartaScore està obert en una altra pestanya que ha canviat les dades. Aquesta ja està al dia: revisa la partida i repeteix l'últim canvi.",
+    "err_datos_danados":"No s'han pogut llegir les dades desades. Se n'ha apartat una còpia, que s'inclou en exportar una còpia a Configuració.",
+    "err_import_espacio":"La còpia no cap en aquest dispositiu. Les teves dades actuals no han canviat.",
+    "err_inicio_vidas":"A Vides, la puntuació inicial ha de ser inferior al límit de {n} punts.",
     "toast_score_fixed":"Puntuació corregida ✓",
     "toast_share_failed":"Error en compartir",
     "toast_start_fixed":"Puntuació d'incorporació corregida ✓",
@@ -4622,6 +4634,12 @@ const I18N = {
     "toast_removed":"{name} removed from the game",
     "toast_retired":"{name} retired from the game",
     "toast_round_saved":"Round {n} saved ✓",
+    "err_no_guardado":"Couldn't save: storage is full or blocked. Don't close the app. Delete old games from the history to free up space.",
+    "aviso_casi_lleno":"Your history takes up a lot of space. Export a backup in Settings and delete old games so you don't run out.",
+    "aviso_otra_pestana":"CartaScore is open in another tab that changed the data. This one is now up to date: check the game and repeat your last change.",
+    "err_datos_danados":"The saved data couldn't be read. A copy was set aside and is included when you export a backup in Settings.",
+    "err_import_espacio":"The backup doesn't fit on this device. Your current data hasn't changed.",
+    "err_inicio_vidas":"In Lives, the starting score must be lower than the {n}-point limit.",
     "toast_score_fixed":"Score fixed ✓",
     "toast_share_failed":"Sharing failed",
     "toast_start_fixed":"Joining score fixed ✓",
@@ -4721,18 +4739,84 @@ const DEF_GTS = [
   // {id:'truco',name:'Truco',mode:'truco',icon:'♠️',desc:'Dos equipos — Nosotros vs Ellos — hasta el puntaje objetivo'}, // deshabilitado temporalmente
 ];
 
+// Almacenamiento local. Safari admite unos 2,5 millones de caracteres y Chrome unos 5 millones:
+// se avisa antes para que dé tiempo a exportar y borrar partidas antiguas.
+const STORE_KEY='cartascore_v1';
+const RESCUE_KEY='cartascore_rescate';
+const STORE_WARN=2000000;
+
 const COLORS = ['#e74c3c','#3498db','#e67e22','#9b59b6','#27ae60','#0891b2','#d35400','#c0392b'];
+
+// ═══════════════════════════════════════
+// ── REGLAS DE PUNTAJE ──
+// Único lugar donde se calculan totales, vidas y ganador. Todas las pantallas usan estas funciones.
+// ═══════════════════════════════════════
+const SCORE_MAX=99999;
+// Mismo límite al anotar, corregir y cargar: lo que se anota es lo que queda guardado (admite negativos)
+const clampScore=v=>Math.max(-SCORE_MAX,Math.min(SCORE_MAX,parseInt(v)||0));
+const gameModeOf=gtId=>(DEF_GTS.find(g=>g.id===gtId)||{mode:'fixed'}).mode;
+// ¿Gana quien tiene más puntos?
+const highScoreWins=(mode,roundsWinner)=>mode==='score_high'||mode==='escoba'||(mode==='rounds'&&roundsWinner==='high');
+
+// Totales por jugador, con el puntaje de inicio de quienes se incorporaron a mitad de partida
+function gameTotals(g){
+  const t={};
+  for(const pid of g.pIds) t[pid]=0;
+  for(const j of (g.joinedPIds||[])) t[j.pid]=j.startScore||0;
+  for(const r of g.rounds){
+    for(const [pid,v] of Object.entries(r.scores)) t[pid]=(t[pid]||0)+v;
+  }
+  return t;
+}
+
+// Vidas y puntos del ciclo por jugador. Con `lastRound` se calcula solo hasta esa ronda (índice).
+// `lost` indica quién perdió una vida en la última ronda calculada.
+function gameLives(g,lastRound=g.rounds.length-1){
+  const target=g.targetScore||100;
+  const livesLeft={}, cycleScores={};
+  let lost={};
+  for(const pid of g.pIds){ livesLeft[pid]=g.livesStart||3; cycleScores[pid]=0; }
+  for(const j of (g.joinedPIds||[])){
+    // Antes se proponía el total acumulado, que podía pasar del límite: ese valor nunca contó para el ciclo
+    if(j.pid in cycleScores&&(j.startScore||0)<target) cycleScores[j.pid]=j.startScore||0;
+  }
+  for(const r of g.rounds.slice(0,lastRound+1)){
+    lost={};
+    for(const pid of g.pIds){
+      cycleScores[pid]+=(r.scores[pid]||0);
+      if(cycleScores[pid]>=target){
+        livesLeft[pid]=Math.max(0,livesLeft[pid]-1);
+        cycleScores[pid]=0;
+        lost[pid]=true;
+      }
+    }
+  }
+  return {livesLeft,cycleScores,lost};
+}
+
+// Ganador entre los jugadores `pids` según las reglas del juego
+function gameLeader(g,pids){
+  const mode=gameModeOf(g.gtId);
+  if(mode==='lives'){
+    const {livesLeft:l,cycleScores:c}=gameLives(g);
+    return pids.reduce((a,b)=>l[a]!==l[b]?(l[a]>l[b]?a:b):(c[a]<=c[b]?a:b));
+  }
+  const t=gameTotals(g);
+  return highScoreWins(mode,g.roundsWinner)
+    ?pids.reduce((a,b)=>t[a]>=t[b]?a:b)
+    :pids.reduce((a,b)=>t[a]<=t[b]?a:b);
+}
 
 // Limpia y acota una partida guardada o recibida (esquema fijo, longitudes máximas)
 function sanitizeGameData(g){
   if(!g||typeof g!=='object') return null;
   const pIds=Array.isArray(g.pIds)?g.pIds.slice(0,10).map(x=>String(x).slice(0,20)):[];
   const cIds=Array.isArray(g.cIds)?g.cIds.slice(0,100).map(x=>String(x).slice(0,20)):[];
-  const rounds=Array.isArray(g.rounds)?g.rounds.slice(0,200).map(r=>{
+  const rounds=Array.isArray(g.rounds)?g.rounds.filter(r=>r&&typeof r==='object').slice(0,200).map(r=>{
     const scores={};
     if(r.scores&&typeof r.scores==='object'){
       for(const [k,v] of Object.entries(r.scores)){
-        scores[String(k).slice(0,20)]=Math.max(0,Math.min(9999,parseInt(v)||0));
+        scores[String(k).slice(0,20)]=clampScore(v);
       }
     }
     // Detalle de mano de Escoba (para historial)
@@ -4765,14 +4849,14 @@ function sanitizeGameData(g){
     endDate:typeof g.endDate==='string'?g.endDate.slice(0,30):undefined,
     gameName:typeof g.gameName==='string'?g.gameName.slice(0,30):null,
     dealerIdx:typeof g.dealerIdx==='number'?Math.max(0,Math.min(99,g.dealerIdx)):0,
-    retiredPIds:Array.isArray(g.retiredPIds)?g.retiredPIds.slice(0,20).map(r=>({
+    retiredPIds:Array.isArray(g.retiredPIds)?g.retiredPIds.filter(Boolean).slice(0,20).map(r=>({
       pid:String(r.pid||'').slice(0,20),
       fromRound:Math.max(0,Math.min(999,parseInt(r.fromRound)||0)),
     })):[],
-    joinedPIds:Array.isArray(g.joinedPIds)?g.joinedPIds.slice(0,20).map(j=>({
+    joinedPIds:Array.isArray(g.joinedPIds)?g.joinedPIds.filter(Boolean).slice(0,20).map(j=>({
       pid:String(j.pid||'').slice(0,20),
       fromRound:Math.max(0,Math.min(999,parseInt(j.fromRound)||0)),
-      startScore:Math.max(0,Math.min(9999,parseInt(j.startScore)||0)),
+      startScore:clampScore(j.startScore),
     })):[],
     // Campos Truco
     dealer:['A','B'].includes(g.dealer)?g.dealer:null,
@@ -5295,8 +5379,9 @@ const AppDef={
     worstScore(){
       // Peor puntaje entre jugadores activos según la dirección del modo
       if(!this.game||!this.activePIds.length) return 0;
-      const t=this.totals;
-      const desc=this.gameMode==='score_high'||this.gameMode==='escoba'||(this.isRoundsMode&&this.game.roundsWinner==='high');
+      // En Vidas cuenta el ciclo actual, no el total acumulado
+      const t=this.isLivesMode?this.livesState.cycleScores:this.totals;
+      const desc=highScoreWins(this.gameMode,this.game.roundsWinner);
       // "peor" = menos favorecido: menor si high-wins, mayor si low-wins
       return this.activePIds.reduce((worst,pid)=>{
         const s=t[pid]||0;
@@ -5384,21 +5469,7 @@ const AppDef={
 
     livesState(){
       if(!this.hasGame||!this.isLivesMode) return null;
-      const livesLeft={}, cycleScores={};
-      for(const pid of this.activePIds){
-        livesLeft[pid]=this.game.livesStart||3;
-        cycleScores[pid]=0;
-      }
-      for(const r of this.game.rounds){
-        for(const pid of this.activePIds){
-          cycleScores[pid]+=(r.scores[pid]||0);
-          if(cycleScores[pid]>=(this.game.targetScore||100)){
-            livesLeft[pid]=Math.max(0,livesLeft[pid]-1);
-            cycleScores[pid]=0;
-          }
-        }
-      }
-      return {livesLeft,cycleScores};
+      return gameLives(this.game);
     },
 
     // ── Modal ganador ──
@@ -5411,7 +5482,7 @@ const AppDef={
         return [winner, ...pIds.filter(id=>id!==winner)]
           .map(id=>players.find(p=>p.id===id)||{id,name:'?',color:'#999'});
       }
-      const desc = scoringDir==='score_high'||scoringDir==='escoba'||(scoringDir==='rounds'&&roundsWinner==='high');
+      const desc = highScoreWins(scoringDir,roundsWinner);
       return players.sort((a,b)=>desc?(final[b.id]||0)-(final[a.id]||0):(final[a.id]||0)-(final[b.id]||0));
     },
 
@@ -5438,19 +5509,7 @@ const AppDef={
     },
 
     totals(){
-      if(!this.hasGame) return {};
-      const t={};
-      for(const pid of this.game.pIds) t[pid]=0;
-      // Aplicar puntaje de inicio a jugadores que se incorporaron a mitad
-      for(const j of (this.game.joinedPIds||[])){
-        if(typeof j.startScore==='number') t[j.pid]=(j.startScore||0);
-      }
-      for(const r of this.game.rounds){
-        for(const [pid,v] of Object.entries(r.scores)){
-          t[pid]=(t[pid]||0)+v;
-        }
-      }
-      return t;
+      return this.hasGame?gameTotals(this.game):{};
     },
 
     lastDeltas(){
@@ -5458,7 +5517,7 @@ const AppDef={
       const last = this.game.rounds[this.game.rounds.length-1];
       const d={};
       for(const [pid,v] of Object.entries(last.scores)){
-        if(v>0) d[pid]=v;
+        if(v!==0) d[pid]=v;
       }
       return d;
     },
@@ -5476,7 +5535,7 @@ const AppDef={
         return [...active,...ret];
       }
       const t=this.totals;
-      const desc=this.gameMode==='score_high'||this.gameMode==='escoba'||(this.isRoundsMode&&this.game.roundsWinner==='high');
+      const desc=highScoreWins(this.gameMode,this.game.roundsWinner);
       const active=this.activePIds
         .map(id=>this.players.find(p=>p.id===id)||{id,name:'?',color:'#999'})
         .sort((a,b)=>desc?t[b.id]-t[a.id]:t[a.id]-t[b.id]);
@@ -5910,6 +5969,13 @@ const AppDef={
     },
 
     // ── AGREGAR JUGADOR A MITAD ──
+    // En Vidas, el puntaje de inicio es el del ciclo actual: tiene que ser menor que el límite
+    startScoreAllowed(g,startScore){
+      const target=g.targetScore||100;
+      if(gameModeOf(g.gtId)!=='lives'||startScore<target) return true;
+      this.showInfo(this.t('err_inicio_vidas',{n:target}));
+      return false;
+    },
     openAddPlayer(){
       if(!this.game) return;
       this.addPlayerModal={
@@ -5974,7 +6040,8 @@ const AppDef={
       const m=this.addPlayerModal;
       if(!m||!m.pid||!this.game) return;
       const pid=m.pid;
-      const startScore=parseInt(m.startScore)||0;
+      const startScore=clampScore(m.startScore);
+      if(!this.startScoreAllowed(this.game,startScore)) return;
       // Actualizar orden de pIds
       this.game.pIds=[...m.pIds];
       // Registrar puntaje de inicio
@@ -6073,6 +6140,7 @@ const AppDef={
         gameTypeId:gtId,
         pIds:[...(this.lastCfg.pIds||[])].filter(id=>this.activePlayers.some(p=>p.id===id)),
         cIds:[...(this.lastCfg.cIds||[])].filter(id=>this.combos.some(c=>c.id===id)),
+        cIdsFrom:gtId,  // juego al que pertenecen las combinaciones elegidas
         targetScore:(this.lastCfg.targetScore)||(gt&&gt.defaultTarget)||100,
         totalRounds:(this.lastCfg.totalRounds)||(gt&&gt.defaultRounds)||10,
         roundsWinner:this.lastCfg.roundsWinner||'low',
@@ -6084,6 +6152,19 @@ const AppDef={
     tryCloseSetup(){
       if(this.setup.step<=1){ this.setup.step=0; return; }
       this.confirmDlg={msg:this.t('confirm_exit_setup'),ok:()=>{ this.confirmDlg=null; this.setup.step=0; }};
+    },
+
+    // Combinaciones que se pueden elegir en cada juego
+    comboPool(gtId){
+      if(gameModeOf(gtId)==='libre') return this.activeLibreCombos;
+      if(gameModeOf(gtId)!=='fixed') return [];
+      return gtId==='continental'?this.activeContinentalCombos:this.activeCariocaCombos;
+    },
+    // Deja solo las combinaciones del juego; si no queda ninguna, las usa todas
+    validCombos(gtId,cIds){
+      const pool=this.comboPool(gtId).map(c=>c.id);
+      const chosen=(cIds||[]).filter(id=>pool.includes(id));
+      return chosen.length?chosen:pool;
     },
 
     onSetupGameTypeChange(){
@@ -6100,12 +6181,9 @@ const AppDef={
         s.step=2;
       } else if(s.step===2){
         if(!this.setupIsTruco && s.pIds.length<2) return;
-        // Pre-populate combo selection if entering step 3 with empty cIds
-        if(this.setupIsFixed&&!s.cIds.length){
-          s.cIds=(s.gameTypeId==='continental'?this.activeContinentalCombos:this.activeCariocaCombos).map(c=>c.id);
-        } else if(this.setupIsLibre&&!s.cIds.length){
-          s.cIds=this.activeLibreCombos.map(c=>c.id);
-        }
+        // Al cambiar de juego no se arrastran las combinaciones del anterior
+        s.cIds=this.validCombos(s.gameTypeId,s.cIdsFrom===s.gameTypeId?s.cIds:[]);
+        s.cIdsFrom=s.gameTypeId;
         s.step=3;
       }
     },
@@ -6119,6 +6197,33 @@ const AppDef={
       const i=this.setup.cIds.indexOf(id);
       if(i>=0) this.setup.cIds.splice(i,1);
       else this.setup.cIds.push(id);
+    },
+
+    // Partida nueva a partir de una configuración (la del asistente o la última usada)
+    newGame(cfg){
+      const gt=this.gameTypes.find(g=>g.id===cfg.gtId)||{};
+      const mode=gameModeOf(cfg.gtId);
+      const doneMap={};
+      if(mode==='libre') for(const pid of cfg.pIds) doneMap[pid]=[];
+      return {
+        id:this.uid(),
+        date:new Date().toISOString(),
+        gtId:cfg.gtId,
+        pIds:[...cfg.pIds],
+        cIds:this.validCombos(cfg.gtId,cfg.cIds),
+        rounds:[],
+        doneMap,
+        round:0,
+        status:'active',
+        winner:null,
+        final:null,
+        dealerIdx:0,
+        targetScore:['score_low','score_high','lives','escoba'].includes(mode)?(cfg.targetScore||gt.defaultTarget):null,
+        totalRounds:mode==='rounds'?(cfg.totalRounds||gt.defaultRounds):null,
+        roundsWinner:mode==='rounds'?(cfg.roundsWinner||'low'):null,
+        livesStart:mode==='lives'?(cfg.livesStart||gt.defaultLives):null,
+        gameName:['score_low','score_high','rounds','lives'].includes(mode)?(cfg.gameName||''):null,
+      };
     },
 
     startGame(){
@@ -6155,32 +6260,7 @@ const AppDef={
         return;
       }
 
-      const cIds = (mode==='fixed'||mode==='libre') ? [...s.cIds] : [];
-
-      const doneMap={};
-      if(mode==='libre'){
-        for(const pid of s.pIds) doneMap[pid]=[];
-      }
-
-      this.game={
-        id:this.uid(),
-        date:new Date().toISOString(),
-        gtId:s.gameTypeId,
-        pIds:[...s.pIds],
-        cIds,
-        rounds:[],
-        doneMap,
-        round:0,
-        status:'active',
-        winner:null,
-        final:null,
-        dealerIdx:0,
-        targetScore:(mode==='score_low'||mode==='score_high'||mode==='lives'||mode==='escoba')?(s.targetScore||11):null,
-        totalRounds:mode==='rounds'?(s.totalRounds||10):null,
-        roundsWinner:mode==='rounds'?(s.roundsWinner||'low'):null,
-        livesStart:mode==='lives'?(s.livesStart||3):null,
-        gameName:(mode==='score_low'||mode==='score_high'||mode==='rounds'||mode==='lives')?(s.gameName||''):null,
-      };
+      this.game=this.newGame({...s,gtId:s.gameTypeId});
 
       this.lastCfg={gtId:s.gameTypeId,pIds:[...s.pIds],cIds:[...s.cIds],targetScore:s.targetScore||null,totalRounds:s.totalRounds||null,roundsWinner:s.roundsWinner||null,livesStart:s.livesStart||null,gameName:s.gameName||''};
       this.setup.step=0;
@@ -6378,9 +6458,9 @@ const AppDef={
       } else {
         for(const pid of this.activePIds){
           if(!isFreeScore){
-            scores[pid]=pid===winner?0:(parseInt(this.roundScores[pid])||0);
+            scores[pid]=pid===winner?0:clampScore(this.roundScores[pid]);
           } else {
-            scores[pid]=parseInt(this.roundScores[pid])||0;
+            scores[pid]=clampScore(this.roundScores[pid]);
           }
         }
       }
@@ -6404,10 +6484,7 @@ const AppDef={
       if(isScoreM){
         const target=this.game.targetScore;
         if(target){
-          // Calcular totales acumulados
-          const t={};
-          for(const pid of this.game.pIds) t[pid]=0;
-          for(const r of this.game.rounds) for(const [pid,v] of Object.entries(r.scores)) t[pid]=(t[pid]||0)+v;
+          const t=gameTotals(this.game);
 
           if(gtMode==='score_low'){
             // Terminar si alguien llegó o superó el límite; gana quien tenga menos
@@ -6431,16 +6508,7 @@ const AppDef={
 
       // Condición de fin para modo vidas
       if(isLivesM){
-        const livesLeft={}, cycleScores={};
-        const target=this.game.targetScore||100;
-        const livesStart=this.game.livesStart||3;
-        for(const pid of this.game.pIds){ livesLeft[pid]=livesStart; cycleScores[pid]=0; }
-        for(const r of this.game.rounds){
-          for(const pid of this.game.pIds){
-            cycleScores[pid]+=(r.scores[pid]||0);
-            if(cycleScores[pid]>=target){ livesLeft[pid]=Math.max(0,livesLeft[pid]-1); cycleScores[pid]=0; }
-          }
-        }
+        const {livesLeft}=gameLives(this.game);
         const alive=this.activePIds.filter(pid=>livesLeft[pid]>0);
         if(alive.length<=1){
           const w=alive.length===1?alive[0]:this.activePIds.reduce((a,b)=>livesLeft[a]>=livesLeft[b]?a:b);
@@ -6463,9 +6531,7 @@ const AppDef={
       if(isEscobaM){
         const target=this.game.targetScore;
         if(target){
-          const t={};
-          for(const pid of this.game.pIds) t[pid]=0;
-          for(const r of this.game.rounds) for(const [pid,v] of Object.entries(r.scores)) t[pid]=(t[pid]||0)+v;
+          const t=gameTotals(this.game);
           const reached=this.activePIds.filter(pid=>t[pid]>=target);
           if(reached.length){
             const w=reached.reduce((a,b)=>t[a]>=t[b]?a:b); // el de más puntos
@@ -6491,49 +6557,15 @@ const AppDef={
 
       this.showRound=false;
       this.showToast(this.t('toast_round_saved',{n:roundNum}));
-      this.save();
       if(typeof gtag==='function') gtag('event','round_saved',{game_type:this.game.gtId,round_number:roundNum});
+      this.save();
     },
 
     endGame(forcedWinner){
-      // Calculate final totals (incluyendo puntajes de inicio de jugadores incorporados)
-      const final={};
-      for(const pid of this.game.pIds) final[pid]=0;
-      for(const j of (this.game.joinedPIds||[])){
-        if(typeof j.startScore==='number') final[j.pid]=(j.startScore||0);
-      }
-      for(const r of this.game.rounds){
-        for(const [pid,v] of Object.entries(r.scores)){
-          final[pid]=(final[pid]||0)+v;
-        }
-      }
+      const final=gameTotals(this.game);
       // Solo jugadores activos compiten por el título
       const activePids=this.activePIds.length?this.activePIds:this.game.pIds;
-      // Winner: provided or derived from scoring direction
-      const gt=this.gameTypes.find(g=>g.id===this.game.gtId);
-      const mode=gt?gt.mode:'fixed';
-      let winner=forcedWinner;
-      if(!winner){
-        if(mode==='lives'){
-          // Recompute lives to pick winner
-          const lL={}, cS={};
-          const target=this.game.targetScore||100;
-          const ls=this.game.livesStart||3;
-          for(const pid of activePids){ lL[pid]=ls; cS[pid]=0; }
-          for(const r of this.game.rounds){
-            for(const pid of activePids){
-              cS[pid]+=(r.scores[pid]||0);
-              if(cS[pid]>=target){ lL[pid]=Math.max(0,lL[pid]-1); cS[pid]=0; }
-            }
-          }
-          winner=activePids.reduce((a,b)=>lL[a]>lL[b]?a:(lL[a]<lL[b]?b:(cS[a]<=cS[b]?a:b)));
-        } else {
-          const wantsHigh=mode==='score_high'||mode==='escoba'||(mode==='rounds'&&this.game.roundsWinner==='high');
-          winner=wantsHigh
-            ?activePids.reduce((a,b)=>final[a]>=final[b]?a:b)
-            :activePids.reduce((a,b)=>final[a]<=final[b]?a:b);
-        }
-      }
+      const winner=forcedWinner||gameLeader(this.game,activePids);
       this.game.status='finished';
       this.game.winner=winner;
       this.game.final=final;
@@ -6576,48 +6608,11 @@ const AppDef={
         this.nav('home');
         return;
       }
-      const final={};
-      for(const pid of this.game.pIds) final[pid]=0;
-      for(const j of (this.game.joinedPIds||[])){
-        if(typeof j.startScore==='number') final[j.pid]=(j.startScore||0);
-      }
-      for(const r of this.game.rounds){
-        for(const [pid,v] of Object.entries(r.scores)){
-          final[pid]=(final[pid]||0)+v;
-        }
-      }
-      const gt=this.gameTypes.find(g=>g.id===this.game.gtId);
-      const mode=gt?gt.mode:'fixed';
-      let winner;
-      const activePidsM=this.activePIds.length?this.activePIds:this.game.pIds;
-      if(mode==='lives'){
-        const lL={}, cS={};
-        const target=this.game.targetScore||100;
-        const ls=this.game.livesStart||3;
-        for(const pid of activePidsM){ lL[pid]=ls; cS[pid]=0; }
-        for(const r of this.game.rounds){
-          for(const pid of activePidsM){
-            cS[pid]+=(r.scores[pid]||0);
-            if(cS[pid]>=target){ lL[pid]=Math.max(0,lL[pid]-1); cS[pid]=0; }
-          }
-        }
-        winner=activePidsM.reduce((a,b)=>lL[a]>lL[b]?a:(lL[a]<lL[b]?b:(cS[a]<=cS[b]?a:b)));
-        const wLives=lL[winner];
-        this.confirmDlg={
-          msg:this.t('confirm_finish_lives',{name:this.pName(winner),n:wLives}),
-          ok:()=>{ this.confirmDlg=null; this.endGame(winner); }
-        };
-      } else {
-        // Misma regla que endGame(): en Escoba, "Llega a X — gana" y Rondas fijas "gana más" gana el de más puntos
-        const wantsHigh=mode==='score_high'||mode==='escoba'||(mode==='rounds'&&this.game.roundsWinner==='high');
-        winner=wantsHigh
-          ?activePidsM.reduce((a,b)=>final[a]>=final[b]?a:b)
-          :activePidsM.reduce((a,b)=>final[a]<=final[b]?a:b);
-        this.confirmDlg={
-          msg:this.t('confirm_finish_pts',{name:this.pName(winner),pts:final[winner]}),
-          ok:()=>{ this.confirmDlg=null; this.endGame(winner); }
-        };
-      }
+      const winner=gameLeader(this.game,this.activePIds.length?this.activePIds:this.game.pIds);
+      const msg=this.isLivesMode
+        ?this.t('confirm_finish_lives',{name:this.pName(winner),n:gameLives(this.game).livesLeft[winner]})
+        :this.t('confirm_finish_pts',{name:this.pName(winner),pts:gameTotals(this.game)[winner]});
+      this.confirmDlg={msg,ok:()=>{ this.confirmDlg=null; this.endGame(winner); }};
     },
 
     pauseGame(){
@@ -6663,7 +6658,9 @@ const AppDef={
       if(!g) return;
       const j=(g.joinedPIds||[]).find(x=>x.pid===d.pid);
       if(!j) return;
-      j.startScore=Math.max(0,d.value||0);
+      const startScore=clampScore(d.value);
+      if(!this.startScoreAllowed(g,startScore)) return;
+      j.startScore=startScore;
       this.editStartScoreDlg=null;
       this.save();
       this.showToast(this.t('toast_start_fixed'));
@@ -6678,25 +6675,11 @@ const AppDef={
       if(!d) return;
       const g=(this.game&&this.game.id===d.gameId) ? this.game : this.games.find(x=>x.id===d.gameId);
       if(!g||!g.rounds[d.ri]) return;
-      const newVal=Math.max(0,Math.min(9999,parseInt(d.value)||0));
-      g.rounds[d.ri].scores[d.pid]=newVal;
-      // Recalculate final totals
-      const final={};
-      for(const pid of g.pIds) final[pid]=0;
-      for(const r of g.rounds) for(const [pid,v] of Object.entries(r.scores)) final[pid]=(final[pid]||0)+v;
-      g.final=final;
-      // Recalculate winner
-      const gt=this.gameTypes.find(x=>x.id===g.gtId);
-      const mode=gt?gt.mode:'fixed';
-      if(mode==='lives'){
-        const lL={},cS={},target=g.targetScore||100,ls=g.livesStart||3;
-        for(const pid of g.pIds){lL[pid]=ls;cS[pid]=0;}
-        for(const r of g.rounds){ for(const pid of g.pIds){ cS[pid]+=(r.scores[pid]||0); if(cS[pid]>=target){lL[pid]=Math.max(0,lL[pid]-1);cS[pid]=0;} } }
-        g.winner=g.pIds.reduce((a,b)=>lL[a]>lL[b]?a:(lL[a]<lL[b]?b:(cS[a]<=cS[b]?a:b)));
-      } else {
-        const desc=mode==='score_high'||(mode==='rounds'&&g.roundsWinner==='high');
-        g.winner=desc?g.pIds.reduce((a,b)=>final[a]>=final[b]?a:b):g.pIds.reduce((a,b)=>final[a]<=final[b]?a:b);
-      }
+      g.rounds[d.ri].scores[d.pid]=clampScore(d.value);
+      g.final=gameTotals(g);
+      const retired=(g.retiredPIds||[]).map(r=>r.pid);
+      const active=g.pIds.filter(pid=>!retired.includes(pid));
+      g.winner=gameLeader(g,active.length?active:g.pIds);
       this.editScoreDlg=null;
       this.save();
       this.showToast(this.t('toast_score_fixed'));
@@ -6810,26 +6793,14 @@ const AppDef={
         this.games.push({...this.game,status:'paused',pauseDate:new Date().toISOString()});
         this.game=null;
       }
-      const gt=this.gameTypes.find(g=>g.id===cfg.gtId);
-      const mode=gt?gt.mode:'fixed';
-      const cIds=mode==='fixed'
-        ? (cfg.gtId==='continental'?this.activeContinentalCombos:this.activeCariocaCombos).map(c=>c.id)
-        : mode==='libre' ? [...(cfg.cIds||[])].filter(id=>this.combos.some(c=>c.id===id)) : [];
-      const doneMap={};
-      if(mode==='libre'){
-        for(const pid of cfg.pIds) doneMap[pid]=[];
-      }
-      this.game={
-        id:this.uid(),date:new Date().toISOString(),
-        gtId:cfg.gtId,pIds:[...cfg.pIds],cIds,
-        rounds:[],doneMap,round:0,status:'active',winner:null,final:null,
-        targetScore:(mode==='score_low'||mode==='score_high')?(cfg.targetScore||100):null,
-        gameName:(mode==='score_low'||mode==='score_high')?(cfg.gameName||''):null,
-      };
+      this.game=this.newGame(cfg);
       this.save();
       this.nav('game');
     },
 
+    showInfo(msg){
+      this.confirmDlg={info:true,msg,ok:()=>{ this.confirmDlg=null; }};
+    },
     showToast(msg){
       this.toast=msg;
       clearTimeout(this._toastTimer);
@@ -6911,7 +6882,7 @@ const AppDef={
       const SEC=14;
       const gtMode=(this.gameTypes.find(x=>x.id===g.gtId)||{}).mode;
       const isEsc=gtMode==='escoba';
-      const wantsHigh=gtMode==='score_high'||gtMode==='escoba'||(gtMode==='rounds'&&g.roundsWinner==='high');
+      const wantsHigh=highScoreWins(gtMode,g.roundsWinner);
       const final=g.final||{};
       const sorted=[...g.pIds].sort((a,b)=>wantsHigh?(final[b]||0)-(final[a]||0):(final[a]||0)-(final[b]||0));
       const medals=['🥇','🥈','🥉'];
@@ -7189,7 +7160,9 @@ const AppDef={
       if(Mesa.enabled()) owned.forEach(c=>Mesa.remove(c).catch(()=>{}));
       localStorage.removeItem('cartascore_mesa');
       localStorage.removeItem('cartascore_recibidas');
-      localStorage.removeItem('cartascore_v1');
+      this._noSave=true;
+      localStorage.removeItem(STORE_KEY);
+      localStorage.removeItem(RESCUE_KEY);
       localStorage.removeItem('cartascore_prefs');
       localStorage.removeItem('cartascore_theme');
       // Eliminar cookies GA4
@@ -7361,47 +7334,13 @@ const AppDef={
     // ── HISTORIAL ──
     viewGame(g){ this.view='history'; this.showMenu=false; this.detailGame=g; },
     // Returns true if player `pid` lost a life at round index `ri` in the active game
-    roundLostLife(ri, pid){
-      if(!this.game||!this.game.rounds) return false;
-      const target=this.game.targetScore||100;
-      const ls=this.game.livesStart||3;
-      const lL={}, cS={};
-      for(const p of this.game.pIds){ lL[p]=ls; cS[p]=0; }
-      for(let i=0;i<=ri;i++){
-        const r=this.game.rounds[i];
-        if(!r) break;
-        cS[pid]=(cS[pid]||0)+(r.scores[pid]||0);
-        if(i===ri) return cS[pid]>=target;
-      }
-      return false;
-    },
+    roundLostLife(ri, pid){ return this.roundLostLifeInGame(this.game,ri,pid); },
     // Returns true if player `pid` lost a life at round index `ri` in game `g`
     roundLostLifeInGame(g, ri, pid){
-      if(!g||!g.rounds) return false;
-      const target=g.targetScore||100;
-      const cS={};
-      for(const p of g.pIds) cS[p]=0;
-      for(let i=0;i<=ri;i++){
-        const r=g.rounds[i];
-        if(!r) break;
-        cS[pid]=(cS[pid]||0)+(r.scores[pid]||0);
-        if(i===ri) return cS[pid]>=target;
-      }
-      return false;
+      return !!(g&&g.rounds&&gameLives(g,ri).lost[pid]);
     },
     livesStateOfGame(g){
-      if(!g||!g.pIds||!g.rounds) return null;
-      const livesLeft={}, cycleScores={};
-      const target=g.targetScore||100;
-      const ls=g.livesStart||3;
-      for(const pid of g.pIds){ livesLeft[pid]=ls; cycleScores[pid]=0; }
-      for(const r of g.rounds){
-        for(const pid of g.pIds){
-          cycleScores[pid]+=(r.scores[pid]||0);
-          if(cycleScores[pid]>=target){ livesLeft[pid]=Math.max(0,livesLeft[pid]-1); cycleScores[pid]=0; }
-        }
-      }
-      return {livesLeft,cycleScores};
+      return g&&g.pIds&&g.rounds?gameLives(g):null;
     },
     sortedPlayersOfGame(g){
       if(!g) return [];
@@ -7416,13 +7355,14 @@ const AppDef={
         }
       }
       const f=g.final||{};
-      const desc=(mode==='score_high')||(mode==='rounds'&&g.roundsWinner==='high');
+      const desc=highScoreWins(mode,g.roundsWinner);
       return players.sort((a,b)=>desc?(f[b.id]||0)-(f[a.id]||0):(f[a.id]||0)-(f[b.id]||0));
     },
 
     // ── BACKUP: exportar / importar ──
     exportData(){
       try{
+        const rescued=localStorage.getItem(RESCUE_KEY); // datos dañados apartados, si los hay
         const payload={
           app:'CartaScore',
           version:1,
@@ -7431,6 +7371,7 @@ const AppDef={
             cartascore_v1:localStorage.getItem('cartascore_v1'),
             cartascore_prefs:localStorage.getItem('cartascore_prefs'),
             cartascore_theme:localStorage.getItem('cartascore_theme'),
+            ...(rescued?{[RESCUE_KEY]:rescued}:{}),
           }
         };
         const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
@@ -7455,7 +7396,18 @@ const AppDef={
             return;
           }
           const d=payload.data;
-          if(d.cartascore_v1    && d.cartascore_v1.length    < 500000) localStorage.setItem('cartascore_v1',d.cartascore_v1);
+          if(d.cartascore_v1){
+            let v1=null;
+            try{ v1=JSON.parse(d.cartascore_v1); }catch(err){}
+            if(!v1||!Array.isArray(v1.players)||!Array.isArray(v1.games)){
+              this.importStatus={ok:false,msg:this.t('err_import_invalid')};
+              return;
+            }
+            // Si no cabe, setItem falla sin tocar los datos actuales
+            try{ localStorage.setItem(STORE_KEY,d.cartascore_v1); }
+            catch(err){ this.importStatus={ok:false,msg:this.t('err_import_espacio')}; return; }
+            this._noSave=true;
+          }
           if(d.cartascore_prefs && d.cartascore_prefs.length < 50000)  localStorage.setItem('cartascore_prefs',d.cartascore_prefs);
           if(d.cartascore_theme && d.cartascore_theme.length < 100)    localStorage.setItem('cartascore_theme',d.cartascore_theme);
           this.importStatus={ok:true,msg:this.t('import_ok')};
@@ -7647,27 +7599,83 @@ const AppDef={
     },
 
     // ── PERSISTENCIA (save/load) ──
+    // Devuelve true si los datos quedaron guardados en el dispositivo
     save(){
+      if(this._noSave) return false; // datos recién importados o borrados: la página se está recargando
+      let saved=false;
       try{
+        // Otra pestaña guardó después de la última lectura: nunca se escribe una versión antigua encima
+        const stored=localStorage.getItem(STORE_KEY);
+        if(stored!==null&&stored!==this._stored){
+          this.reloadFromStorage();
+          this.winnerModal=null;
+          this.$nextTick(()=>{ this.toast=null; this.showInfo(this.t('aviso_otra_pestana')); });
+          return false;
+        }
         const d={players:this.players,combos:this.combos,games:this.games,game:this.game,lastCfg:this.lastCfg,customGames:this.customGames,seenDefCombos:this.seenDefCombos,seenDefCustomGames:this.seenDefCustomGames};
-        localStorage.setItem('cartascore_v1',JSON.stringify(d));
-      }catch(e){}
+        const raw=JSON.stringify(d);
+        localStorage.setItem(STORE_KEY,raw);
+        this._stored=raw;
+        saved=true;
+      }catch(e){
+        // $nextTick: el aviso tiene que quedar por encima de los mensajes de la acción que guardaba
+        this.$nextTick(()=>{ this.toast=null; this.showInfo(this.t('err_no_guardado')); });
+      }
       this.mesaSync();
+      return saved;
+    },
+    // Trae lo que guardó otra pestaña y cierra lo que quedó abierto sobre datos antiguos
+    reloadFromStorage(){
+      const stamp=g=>g?g.id+':'+JSON.stringify([g.rounds,g.pIds,g.retiredPIds]):'';
+      const before=stamp(this.game);
+      this.load();
+      this.localizeDefaults();
+      this.confirmDlg=null;
+      this.editScoreDlg=null;
+      this.editStartScoreDlg=null;
+      this.retirePlayerDlg=null;
+      if(this.detailGame) this.detailGame=this.games.find(g=>g.id===this.detailGame.id)||null;
+      if(stamp(this.game)!==before){ this.showRound=false; this.addPlayerModal=null; }
+    },
+    // Pone al día esta pestaña si otra cambió los datos
+    syncFromStorage(){
+      if(this._noSave) return;
+      let stored;
+      try{ stored=localStorage.getItem(STORE_KEY); }catch(e){ return; }
+      if(stored===this._stored) return;
+      if(stored===null){ this._noSave=true; location.reload(); return; } // se borraron todos los datos
+      this.reloadFromStorage();
+    },
+    // Aparta los datos ilegibles antes de que un guardado los sobrescriba (van en el backup)
+    rescueData(raw){
+      try{
+        if((localStorage.getItem(RESCUE_KEY)||'').length<=raw.length){
+          try{ localStorage.setItem(RESCUE_KEY,raw); }
+          catch(e){ // no caben dos copias: se mueven
+            localStorage.removeItem(STORE_KEY);
+            localStorage.setItem(RESCUE_KEY,raw);
+            this._stored=null;
+          }
+        }
+      }catch(e){}
+      this.$nextTick(()=>this.showInfo(this.t('err_datos_danados')));
     },
     load(){
+      let raw=null;
       try{
-        const raw=localStorage.getItem('cartascore_v1');
-        if(!raw||raw.length>500000) return; // guard against bloated payloads
+        raw=localStorage.getItem(STORE_KEY);
+        this._stored=raw;
+        if(!raw) return;
         const d=JSON.parse(raw);
         // Schema guards: reject non-object or unexpected types
-        if(!d||typeof d!=='object'||Array.isArray(d)) return;
+        if(!d||typeof d!=='object'||Array.isArray(d)) throw new Error('formato');
         // Defaults ya ofrecidos antes (null = datos antiguos sin este registro)
         const seenSet=a=>Array.isArray(a)?new Set(a.slice(0,200).map(x=>String(x).slice(0,20))):null;
         const seenCombos=seenSet(d.seenDefCombos);
         const seenCG=seenSet(d.seenDefCustomGames);
 
         if(Array.isArray(d.players)){
-          this.players=d.players.slice(0,200).map(p=>({
+          this.players=d.players.filter(Boolean).slice(0,200).map(p=>({
             id:String(p.id||'').slice(0,20),
             name:String(p.name||'').slice(0,20),
             color:typeof p.color==='string'&&/^#[0-9a-f]{6}$/i.test(p.color)?p.color:'#888888',
@@ -7700,12 +7708,9 @@ const AppDef={
         const sanitizeGame=sanitizeGameData;
 
         if(Array.isArray(d.games)){
-          this.games=d.games.slice(0,500).map(sanitizeGame).filter(Boolean);
+          this.games=d.games.map(sanitizeGame).filter(Boolean);
         }
-        if(d.game){
-          const g=sanitizeGame(d.game);
-          if(g) this.game=g;
-        }
+        this.game=sanitizeGame(d.game);
         if(Array.isArray(d.customGames)){
           const loaded=d.customGames.slice(0,100).map(g=>({
             id:String(g.id||'').slice(0,20),
@@ -7734,8 +7739,13 @@ const AppDef={
             gameName:typeof d.lastCfg.gameName==='string'?d.lastCfg.gameName.slice(0,30):'',
           };
         }
+        if(raw.length>STORE_WARN&&!this._warnedSize){
+          this._warnedSize=true;
+          this.$nextTick(()=>this.showInfo(this.t('aviso_casi_lleno')));
+        }
       }catch(e){
         this.combos=DEF_COMBOS.map(c=>({...c,active:true}));
+        if(raw) this.rescueData(raw);
       }
     },
   },
@@ -7763,6 +7773,11 @@ const AppDef={
       }
       if(!mesaToOpen) mesaToOpen=Mesa.parseCode(sessionStorage.getItem('cartascore_watch')||'');
     }catch(e){}
+    // Varias pestañas abiertas: cada una se pone al día cuando otra guarda o al volver a ella
+    window.addEventListener('storage',e=>{ if(e.key===STORE_KEY||e.key===null) this.syncFromStorage(); });
+    window.addEventListener('pageshow',()=>this.syncFromStorage());
+    document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') this.syncFromStorage(); });
+
     window.addEventListener('online',()=>this.mesaSync(0));
     this.mesaSync(1500);
 
