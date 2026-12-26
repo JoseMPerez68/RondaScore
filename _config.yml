@@ -1,0 +1,6 @@
+# GitHub Pages: qué archivos NO se publican en el sitio (pruebas, reglas de la base de datos y guías)
+exclude:
+  - tests
+  - database.rules.json
+  - PUBLICAR.md
+  - .github
