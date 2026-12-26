@@ -170,6 +170,19 @@ for (const lang of ['es', 'ca', 'en']) {
   });
 }
 
+test('el aviso de consentimiento se puede responder con un diálogo abierto', async ({ page }) => {
+  await page.goto('http://localhost:7777/app.html');
+  await page.waitForFunction(() => window.cartaVm);
+  await page.getByRole('button', { name: /Nueva partida/ }).click();
+  await expect(page.getByRole('dialog', { name: 'Tipo de juego' })).toBeVisible();
+  const seen = new Set();
+  for (let i = 0; i < 40; i++) { await page.keyboard.press('Tab'); seen.add(await page.evaluate(() => document.activeElement.textContent.trim())); }
+  expect([...seen]).toContain('Solo necesarias');
+  await page.getByRole('button', { name: 'Solo necesarias' }).click();
+  await expect(page.locator('.consent')).toHaveCount(0);
+  await expect(page.getByRole('dialog', { name: 'Tipo de juego' })).toBeVisible();
+});
+
 test('la partida cabe en 320 px, también el menú de la cabecera', async ({ page }) => {
   await withPlayers(page);
   await startGame(page);

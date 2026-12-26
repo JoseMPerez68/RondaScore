@@ -3003,7 +3003,7 @@ label:has(>.escoba-check:focus-visible){outline:3px solid var(--gold);outline-of
 
   <!-- ===== COOKIE CONSENT BANNER ===== -->
   <transition name="slide-up">
-    <div v-if="cookieConsent===null" role="dialog" aria-modal="true" :aria-label="t('consentimiento_de_cookies')"
+    <div v-if="cookieConsent===null" class="consent" data-live role="region" :aria-label="t('consentimiento_de_cookies')"
       style="position:fixed;bottom:0;left:0;right:0;z-index:9000;background:var(--surface);border-top:2px solid var(--gold);padding:16px 18px 20px;box-shadow:0 -4px 24px rgba(0,0,0,.18);max-width:430px;margin:0 auto">
       <div style="font-size:var(--fs-sm);font-weight:700;color:var(--text);margin-bottom:6px">{{ t('esta_app_usa_cookies_de') }}</div>
       <div style="font-size:var(--fs-xs);color:var(--muted);line-height:1.5;margin-bottom:14px">{{ ' '+t('usamos_google_analytics_para_saber')+' ' }}<button class="link-btn" style="font-size:var(--fs-xs)" @click="privacyModal=true">{{ t('mas_informacion') }}</button>
@@ -8191,10 +8191,11 @@ const vDialog={
   trap(e){
     const top=vDialog.stack[vDialog.stack.length-1];
     if(e.key!=='Tab'||!top) return;
-    const f=[...top.el.querySelectorAll('button,input,select,textarea,a[href],[tabindex="0"]')].filter(x=>!x.disabled&&x.getClientRects().length);
+    // El aviso de consentimiento queda por encima de los diálogos: también se llega a él
+    const f=[...document.querySelectorAll('#app :is(button,input,select,textarea,a[href],[tabindex="0"])')].filter(x=>(top.el.contains(x)||x.closest('.consent'))&&!x.disabled&&x.getClientRects().length);
     if(!f.length){ e.preventDefault(); return; }
-    const a=document.activeElement, first=f[0], last=f[f.length-1], inside=top.el.contains(a)&&a!==top.el.firstElementChild;
-    if(e.shiftKey?(!inside||a===first):(a===last||!top.el.contains(a))){ e.preventDefault(); (e.shiftKey?last:first).focus(); }
+    const a=document.activeElement, first=f[0], last=f[f.length-1], inside=f.includes(a);
+    if(e.shiftKey?(!inside||a===first):(a===last||(!inside&&a!==top.el.firstElementChild))){ e.preventDefault(); (e.shiftKey?last:first).focus(); }
   },
 };
 document.addEventListener('keydown',vDialog.trap);
