@@ -1,1 +1,5 @@
 Claude outputs/
+node_modules/
+tests/results.json
+tests/test-results/
+tests/playwright-report/
