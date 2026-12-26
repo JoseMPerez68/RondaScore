@@ -15,12 +15,12 @@ test.beforeEach(async ({ page }) => {
 });
 
 test('T05.1 – Botón "+ Jugador" visible en partida activa', async ({ page }) => {
-  const addBtn = page.locator('button:has-text("Jugador")').first();
+  const addBtn = page.locator('button:text-is("+ Jugador")').first();
   await expect(addBtn).toBeVisible({ timeout: 5000 });
 });
 
 test('T05.2 – "+ Jugador" abre modal de incorporación (no el formulario estándar)', async ({ page }) => {
-  await page.locator('button:has-text("Jugador")').first().click();
+  await page.locator('button:text-is("+ Jugador")').first().click();
   await page.waitForTimeout(400);
   // NO debe mostrar "Guardar" (sería el formulario estándar)
   // SÍ debe mostrar algún jugador disponible o texto de selección
@@ -29,14 +29,14 @@ test('T05.2 – "+ Jugador" abre modal de incorporación (no el formulario está
 });
 
 test('T05.3 – Carlos aparece en la lista de jugadores disponibles para incorporar', async ({ page }) => {
-  await page.locator('button:has-text("Jugador")').first().click();
+  await page.locator('button:text-is("+ Jugador")').first().click();
   await page.waitForTimeout(400);
   const modalText = await page.locator('.modal, .overlay').first().innerText().catch(() => '');
   expect(modalText).toContain('Carlos');
 });
 
 test('T05.4 – Después de incorporar Carlos aparece en el marcador', async ({ page }) => {
-  await page.locator('button:has-text("Jugador")').first().click();
+  await page.locator('button:text-is("+ Jugador")').first().click();
   await page.waitForTimeout(400);
 
   // Seleccionar Carlos
@@ -56,7 +56,7 @@ test('T05.4 – Después de incorporar Carlos aparece en el marcador', async ({ 
 });
 
 test('T05.5 – Modal incorporación se puede cerrar con Cancelar', async ({ page }) => {
-  await page.locator('button:has-text("Jugador")').first().click();
+  await page.locator('button:text-is("+ Jugador")').first().click();
   await page.waitForTimeout(400);
   await page.locator('button:has-text("Cancelar")').first().click();
   await page.waitForTimeout(300);
