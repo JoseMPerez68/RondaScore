@@ -170,6 +170,14 @@ for (const lang of ['es', 'ca', 'en']) {
   });
 }
 
+test('la partida cabe en 320 px, también el menú de la cabecera', async ({ page }) => {
+  await withPlayers(page);
+  await startGame(page);
+  const menu = await page.getByRole('button', { name: 'Menú de partida' }).boundingBox();
+  expect(menu.x + menu.width).toBeLessThanOrEqual(320);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});
+
 test('el fondo claro llega hasta el final de una pantalla larga', async ({ page }) => {
   await withPlayers(page);
   await page.evaluate(() => window.cartaVm.nav('settings'));
