@@ -4,60 +4,9 @@
  * (window.cartaVm) y las comprobaciones se hacen sobre lo que queda guardado y lo que se ve.
  */
 const { test, expect } = require('@playwright/test');
-const { APP_URL, loadApp } = require('./helpers');
+const { APP_URL, loadApp, reopen, start, round, join, state } = require('./helpers');
 
 test.beforeEach(async ({ page }) => { await loadApp(page); });
-
-const reopen = async page => {
-  await page.reload();
-  await page.waitForFunction(() => window.cartaVm);
-};
-
-/** Crea los jugadores y arranca una partida pasando por los pasos del asistente */
-const start = (page, gtId, names, set = {}) => page.evaluate(([gtId, names, set]) => {
-  const v = cartaVm;
-  for (const name of names) {
-    if (v.players.some(p => p.name === name)) continue;
-    v.openNewPlayerModal(); v.pModal.name = name; v.savePlayer();
-  }
-  v.openSetup();
-  v.setup.gameTypeId = gtId; v.onSetupGameTypeChange(); v.setupNext();
-  v.setup.pIds = names.map(n => v.players.find(p => p.name === n).id);
-  v.setupNext();
-  Object.assign(v.setup, set);
-  v.startGame();
-}, [gtId, names, set]);
-
-/** Anota una ronda: { Ana: 10, Bob: 20 } */
-const round = (page, scores) => page.evaluate(scores => {
-  const v = cartaVm;
-  v.openRound();
-  for (const [n, pts] of Object.entries(scores)) {
-    const id = v.players.find(p => p.name === n).id;
-    if (v.isEscoba) v.escobaRound[id].escobas = pts; else v.roundScores[id] = pts;
-  }
-  v.saveRound();
-}, scores);
-
-const join = (page, name, startScore) => page.evaluate(([name, startScore]) => {
-  const v = cartaVm;
-  v.openAddPlayer(); v.addPlayerModal.newName = name; v.addPlayerCreateAndPick();
-  const proposed = v.addPlayerModal.startScore;
-  if (startScore !== null) v.addPlayerModal.startScore = startScore;
-  v.confirmAddPlayer();
-  return proposed;
-}, [name, startScore ?? null]);
-
-const state = page => page.evaluate(() => {
-  const v = cartaVm;
-  const byName = o => o && Object.fromEntries(Object.entries(o).map(([id, x]) => [v.pName(id), x]));
-  const last = v.games.filter(g => g.status === 'finished').pop();
-  return {
-    active: v.hasGame, totals: byName(v.totals), rounds: v.game && v.game.rounds.length,
-    lives: byName(v.livesState && v.livesState.livesLeft), cycle: byName(v.livesState && v.livesState.cycleScores),
-    winner: last && v.pName(last.winner), final: last && byName(last.final), games: v.games.length, msg: v.confirmDlg && v.confirmDlg.msg,
-  };
-});
 
 // ── B-01 ──
 /** Llena el historial con `n` partidas terminadas de Carioca de 10 rondas */
